@@ -492,7 +492,7 @@ public class CPC6128 extends CPC {
         assemblerVariables.put("RAM_PAGE_NUMBERS", pageNumbers);
 
         // Now allocate the variables space:
-        spaces = getRAMSpaces();
+        spaces = getRAMSpaces(16*1024);
 
         // Allocate the RAM blocks:
         List<SpaceAllocator.Block> blocks = getRAMBlocks(outputFolder, game);
