@@ -1449,9 +1449,9 @@ public class CPC extends Platform {
         if (LOADING_SCREEN_SIZES != null) {
             for(int i = 0;i<LOADING_SCREEN_SIZES.size();i++) {
                 if (config.use_rle_for_loading_screens) {
-                    callCPC2CDT(new String[] {"-m", "zxraw", "-p", "3000",  destinationFolder+"/src/data/screenRLE16_"+i+".bin", binaryName+".cdt"}, config);
+                    callCPC2CDT(new String[] {"-m", "zxraw", "-nh", "-p", "3000",  destinationFolder+"/src/data/screenRLE16_"+i+".bin", binaryName+".cdt"}, config);
                 } else {
-                    callCPC2CDT(new String[] {"-m", "zxraw", "-p", "3000",  destinationFolder+"/src/data/screen"+i+".bin", binaryName+".cdt"}, config);
+                    callCPC2CDT(new String[] {"-m", "zxraw", "-nh", "-p", "3000",  destinationFolder+"/src/data/screen"+i+".bin", binaryName+".cdt"}, config);
                 }
             }
         }

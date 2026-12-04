@@ -438,6 +438,7 @@ public class CPC2CDT {
 
     void detectHeaderInInputFile() throws IOException, Exception {
         // Open and process input file
+        System.out.println("detectHeaderInInputFile: " + si);
         fi = new FileInputStream(si);
 
         // READ HEADER AND DETECT FORMAT
