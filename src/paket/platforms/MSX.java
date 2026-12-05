@@ -767,10 +767,21 @@ public class MSX extends Platform {
         List<Integer> data = new ArrayList<>();
         
         // The data will be: tiles size, tiles, w, h, nametable
+        
+        // Get the set of tiles that is actually used:
+        List<Integer> usedTileIndices = new ArrayList<>();
+        for(int i = 0;i<image.height;i++) {
+            for(int j = 0;j<image.width;j++) {
+                if (!usedTileIndices.contains(image.nameTable[j][i]-1)) {
+                    usedTileIndices.add(image.nameTable[j][i]-1);
+                }
+            }
+        }
+        Collections.sort(usedTileIndices);
           
         // Tiles:
         List<Integer> tileData;
-        tileData = TileBankMSX.generateCutSceneTileData(image.tiles, tileExtractor, image.name, this, config);
+        tileData = TileBankMSX.generateCutSceneTileSubsetData(image.tiles, tileExtractor, image.name, usedTileIndices, this, config);
         data.add(tileData.size()%256);
         data.add(tileData.size()/256);
         data.addAll(tileData);
@@ -780,7 +791,7 @@ public class MSX extends Platform {
         data.add(image.height);
         for(int i = 0;i<image.height;i++) {
             for(int j = 0;j<image.width;j++) {
-                data.add(image.nameTable[j][i]-1);
+                data.add(usedTileIndices.indexOf(image.nameTable[j][i]-1));
             }
         }
         

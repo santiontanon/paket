@@ -1156,12 +1156,23 @@ public class CPC extends Platform {
         
         config.info("generateCutsceneImageData: "+image.name+" palette " + palette);
         
+        // get the set of tiles that is actually used:
+        List<Integer> usedTileIndices = new ArrayList<>();
+        for(int i = 0;i<image.height;i++) {
+            for(int j = 0;j<image.width;j++) {
+                if (!usedTileIndices.contains(image.nameTable[j][i]-1)) {
+                    usedTileIndices.add(image.nameTable[j][i]-1);
+                }
+            }
+        }
+        Collections.sort(usedTileIndices);
+        
         // Tiles:
         List<Integer> tileData;
         if (mode == 0) {
-            tileData = TileBankCPC.generateCutSceneTileData(image.tiles, palette, image.name, this, config);            
+            tileData = TileBankCPC.generateCutSceneTileSubsetData(image.tiles, palette, image.name, usedTileIndices, this, config);
         } else {
-            tileData = TileBankCPCMode1.generateCutSceneTileData(image.tiles, palette, image.name, this, config);            
+            tileData = TileBankCPCMode1.generateCutSceneTileSubsetData(image.tiles, palette, image.name, usedTileIndices, this, config);
         }
         data.add(tileData.size()%256);
         data.add(tileData.size()/256);
@@ -1172,7 +1183,7 @@ public class CPC extends Platform {
         data.add(image.height);
         for(int i = 0;i<image.height;i++) {
             for(int j = 0;j<image.width;j++) {
-                data.add(image.nameTable[j][i]-1);
+                data.add(usedTileIndices.indexOf(image.nameTable[j][i]-1));
             }
         }
         

@@ -251,6 +251,32 @@ public class TileBankMSX {
         }
         
         return data;
-    }    
+    }
+
     
+    public static List<Integer> generateCutSceneTileSubsetData(
+                             BufferedImage img,
+                             ExtractTilesMSX tileExtractor,
+                             String imageName,
+                             List<Integer> tileIndexes,
+                             Platform platform, PAKETConfig config) throws Exception {
+        List<Integer> data = new ArrayList<>();
+        int tilesPerRow = img.getWidth()/(platform.TILE_WIDTH);
+        int tileIdx = 0;
+        for(int i:tileIndexes) {
+            int x = i%tilesPerRow;
+            int y = i/tilesPerRow;
+            int tile[] = tileExtractor.getTile(img, x*platform.TILE_WIDTH, y*PAKRoom.TILE_HEIGHT, platform.TILE_WIDTH);
+            if (tile == null) continue;
+
+            // add tile bytes:
+            int bytes[] = patternBytes(tile);
+            for(int j = 0; j < bytes.length ; j++) {
+                data.add(bytes[j]);
+            }
+            tileIdx++;
+        }
+        
+        return data;
+    }        
 }

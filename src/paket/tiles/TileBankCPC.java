@@ -241,5 +241,36 @@ public class TileBankCPC {
         }
         
         return data;
+    }
+    
+
+    public static List<Integer> generateCutSceneTileSubsetData(
+                             BufferedImage img, List<Integer> colorPalette, 
+                             String imageName, List<Integer> tileIndexes, Platform platform, PAKETConfig config) throws Exception {
+        List<Integer> data = new ArrayList<>();
+        int tilesPerRow = img.getWidth()/(platform.TILE_WIDTH);
+        int tileIdx = 0;
+        for(int i:tileIndexes) {
+            int x = i%tilesPerRow;
+            int y = i/tilesPerRow;
+            int tile[] = ExtractTilesCPC.getTile(img, x*platform.TILE_WIDTH, y*PAKRoom.TILE_HEIGHT, imageName, platform, config);
+            if (tile == null) continue;
+
+            for(int k = 0;k<tile.length;k+=2) {
+                int idx1 = colorPalette.indexOf(tile[k]);
+                int idx2 = colorPalette.indexOf(tile[k+1]);
+                if (idx1 == -1) {
+                    throw new Exception("colorPalette ("+colorPalette+") does not contain color found in "+imageName+": " + tile[k]);
+                }
+                if (idx2 == -1) {
+                    throw new Exception("colorPalette ("+colorPalette+") does not contain color found in "+imageName+": " + tile[k+1]);
+                }
+                int byteToWrite = CPCColors.mode0ColorTranslation[idx1]*2 + CPCColors.mode0ColorTranslation[idx2];
+                data.add(byteToWrite);
+            }
+            tileIdx++;
+        }
+        
+        return data;
     }    
 }
