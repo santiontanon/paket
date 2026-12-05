@@ -64,6 +64,10 @@ public abstract class Platform {
     {
         variables = a_variables;
         config = a_config;
+        
+        // Default assembler variable values:
+        variables.put("SAVE_ACTION_NAME_DEFINED", "0");
+        variables.put("SAVE_ACTION_NAME", "0");        
     }
     
 

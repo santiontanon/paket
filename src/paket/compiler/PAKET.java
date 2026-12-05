@@ -172,7 +172,7 @@ public class PAKET {
                 throw new Exception("Unrecognized flag " + args[i]);
             }
         }
-
+        
         try {
             Platform platform = getPlatform(args[1], variables, config);        
             if (platform == null) {
@@ -194,7 +194,7 @@ public class PAKET {
     
     public PAKET()
     {
-        
+
     }
 
     
@@ -416,7 +416,7 @@ public class PAKET {
                         parseSaveGameMode(tokenizer, game, platform);
                         break;
                     case "load-save-game-script":
-                        parseLoadSaveGameScript(tokenizer, game);
+                        parseLoadSaveGameScript(tokenizer, game, assemblerVariables, config);
                         break;
                     case "use-item-with-item-symmetric":
                         parseUseItemWithItemSymmetric(tokenizer, game);
@@ -1005,7 +1005,7 @@ public class PAKET {
     }
     
     
-    public void parseLoadSaveGameScript(PAKETTokenizer tokenizer, PAKGame game) throws Exception {
+    public void parseLoadSaveGameScript(PAKETTokenizer tokenizer, PAKGame game, HashMap<String, String> assemblerVariables, PAKETConfig config) throws Exception {
         
         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
         Token t = tokenizer.nextToken();
@@ -1013,7 +1013,17 @@ public class PAKET {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         game.loadSaveGameScript = t.value;
-        expectSpecificToken(tokenizer, ")", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
+        Token t2 = expectSpecificToken(tokenizer, null, Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
+        if (t2.value.equals(",")) {
+            t2 = expectSpecificToken(tokenizer, null, Token.TOKEN_TYPE_STRING);
+            game.save_action = game.translateText(t2.value, config);
+            assemblerVariables.put("SAVE_ACTION_NAME", game.font.convertStringToAssemblerString(game.save_action));
+            assemblerVariables.put("SAVE_ACTION_NAME_DEFINED", "1");
+            
+            expectSpecificToken(tokenizer, ")", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
+        } else if (!t2.value.equals(")")) {
+            throw new Exception("Expected ',' or ')' after save game script name in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+        }
     }  
     
     

@@ -149,6 +149,7 @@ action_name_ptrs:
     dw action_name_use
     dw action_name_talk
     dw action_name_exit
+    dw action_name_save
 
 action_name_look:
     db {ACTION_NAME_LOOK}
@@ -166,6 +167,8 @@ action_dotdotdot:
     db {ACTION_DOTDOTDOT}
 dialogue_pause_text:
     db {DIALOGUE_PAUSE_TEXT}
+action_name_save:
+    db {SAVE_ACTION_NAME}
 
 additional_assembler_functions:
 {ADDITIONAL_ASSEMBLER_FUNCTIONS}

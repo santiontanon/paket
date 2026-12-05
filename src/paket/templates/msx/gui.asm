@@ -482,9 +482,9 @@ ENDIF
     call item_under_pointer
     jr nz, update_pointer_space_pressed_over_item
 IF ALLOW_SAVING_GAME == 1
-    ld e, 5
+    ld e, 5 + SAVE_ACTION_NAME_DEFINED
 ELSE
-    ld e, 4
+    ld e, 4 + SAVE_ACTION_NAME_DEFINED
 ENDIF
     call verb_under_pointer
     jr nz, update_pointer_space_pressed_over_verb
@@ -517,7 +517,7 @@ ENDIF
 
 update_pointer_space_pressed_over_verb:
 IF ALLOW_SAVING_GAME == 1
-    cp VERB_LOAD_SAVE - 2  ; "load/save" is in the location that the exit verb should be, so, we need to subtract one extra
+    cp VERB_LOAD_SAVE - 1
     jr nz, update_pointer_space_pressed_over_verb_continue
     ; load/save game clicked!
     xor a
@@ -1094,6 +1094,10 @@ ENDIF
     add a, b  ; we want to add "b*3"
     cp e  ; number of verbs to consider
     jr nc, verb_under_pointer_no_verb
+    cp 4
+    jr nz, verb_under_pointer_no_save
+    inc a  ; verb "4" should be "save/load", which is 5 (no slow for "exit through")
+verb_under_pointer_no_save:
     ld hl, action_name_ptrs
     ld b, 0
     ld c, a
@@ -1104,7 +1108,7 @@ ENDIF
     ld d, (hl)
     ex de, hl
     or 1  ; we make sure to return "nz"
-    ld a,c
+    ld a, c
     ret
 
 
@@ -1264,7 +1268,7 @@ object_under_pointer_object_found:
 update_command_preview_text_after_pointer_movement:
     call item_under_pointer
     jr nz, update_command_preview_text_after_pointer_movement_item
-    ld e, 4  ; ignore load/save
+    ld e, 4 + SAVE_ACTION_NAME_DEFINED  ; ignore load/save (unless SAVE_ACTION_NAME_DEFINED = 1)
     call verb_under_pointer
     jp nz, update_command_preview_text_after_pointer_movement_verb
     call object_under_pointer
@@ -1476,7 +1480,7 @@ draw_preview_text_no_selected_item:
     ld (hl), a
 draw_preview_text_directly:  ; if we use this entry point, "hl" contains the string to draw directly
     ; "a" here has the number of bytes we need to clear
-    ld de, CHRTBL2+8*((32-SCREEN_WIDTH_IN_TILES*MSX_TILES_PER_ENGINE_TILE)/2)
-    ld iyl, COLOR_LIGHT_GREEN*16
+    ld de, CHRTBL2 + 8 * ((32 - SCREEN_WIDTH_IN_TILES * MSX_TILES_PER_ENGINE_TILE) / 2)
+    ld iyl, COLOR_LIGHT_GREEN * 16
     jp draw_sentence
 

@@ -64,6 +64,7 @@ public class PAKGame {
     public String talk_action = null;
     public String exit_action = null;
     public String with_action = null;
+    public String save_action = null;  // not technically an "action"
 
     // This contains additional text strings used by different modules, such as the password
     // save-game module:
