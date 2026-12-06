@@ -164,6 +164,22 @@ public class TSVSong {
 //                            lines.add("  db MUSIC_CMD_TRANSPOSE_UP");
 //                            advanceTime = false;
                         } else if (note.absoluteNote == TSVNote.PLAY_SONG) {
+                            // playSong ends the song, so anything else other
+                            // channels do at this time step must go before it
+                            // (except another playSong, or they would wait for
+                            // each other forever; the first one wins):
+                            boolean othersPending = false;
+                            for(int j = 0;j<N_CHANNELS;j++) {
+                                if (j != i && index[j]<channels[j].size() && currentTime >= channelTime[j] &&
+                                    channels[j].get(index[j]).absoluteNote != TSVNote.PLAY_SONG) {
+                                    othersPending = true;
+                                }
+                            }
+                            if (othersPending) {
+                                index[i]--;  // try again in the next pass
+                                advanceTime = false;
+                                continue;
+                            }
                             PAKSong song = game.getOrCreateSong(note.sfx, PAKSong.TYPE_TSV, config);
                             int offset = game.songs.indexOf(song);
                             lines.add("  db MUSIC_CMD_PLAY_SONG, " + note.duration +", " + offset * 2);
