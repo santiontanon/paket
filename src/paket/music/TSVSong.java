@@ -328,6 +328,15 @@ public class TSVSong {
                     }
                 }
             }
+            // The playSong command goes in the last channel, so that channel
+            // must reach the last time step of the part, even if its notes stop
+            // earlier, or it has none (e.g., a note that started before the part):
+            int missingTime = (end - start - 1) - s.channelLength(N_CHANNELS - 1);
+            if (missingTime > 0) {
+                TSVNote note = new TSVNote(missingTime);
+                note.absoluteNote = TSVNote.NOTHING;
+                s.channels[N_CHANNELS - 1].add(note);
+            }
             s.channels[N_CHANNELS - 1].add(n);
         }
         return s;
