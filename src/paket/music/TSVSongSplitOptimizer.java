@@ -327,7 +327,7 @@ public class TSVSongSplitOptimizer {
         }
         int bestSplit2Space = (bestSplit2 == null ? Integer.MAX_VALUE :
                 spaceUsed(new SongSplit[]{bestSplit.m_a, bestSplit2.m_a, bestSplit2.m_b}, max_buffer_size));
-        if (bestSplit1Space < best) {
+        if (bestSplit2Space < best) {
             best_parts.clear();
             best_parts.add(bestSplit.m_a);
             best_parts.add(bestSplit2.m_a);
