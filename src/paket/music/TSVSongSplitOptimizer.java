@@ -314,7 +314,10 @@ public class TSVSongSplitOptimizer {
             best_parts.add(bestSplit.m_b);
             best = bestSplitSpace;
         }
-        int bestSplit1Space = spaceUsed(new SongSplit[]{bestSplit1.m_a, bestSplit1.m_b, bestSplit.m_b}, max_buffer_size);
+        // bestSplit1/bestSplit2 are null when their range cannot be split
+        // (e.g., it is shorter than 3), so options using them are not possible:
+        int bestSplit1Space = (bestSplit1 == null ? Integer.MAX_VALUE :
+                spaceUsed(new SongSplit[]{bestSplit1.m_a, bestSplit1.m_b, bestSplit.m_b}, max_buffer_size));
         if (bestSplit1Space < best) {
             best_parts.clear();
             best_parts.add(bestSplit1.m_a);
@@ -322,7 +325,8 @@ public class TSVSongSplitOptimizer {
             best_parts.add(bestSplit.m_b);
             best = bestSplit1Space;
         }
-        int bestSplit2Space = spaceUsed(new SongSplit[]{bestSplit.m_a, bestSplit2.m_a, bestSplit2.m_b}, max_buffer_size);
+        int bestSplit2Space = (bestSplit2 == null ? Integer.MAX_VALUE :
+                spaceUsed(new SongSplit[]{bestSplit.m_a, bestSplit2.m_a, bestSplit2.m_b}, max_buffer_size));
         if (bestSplit1Space < best) {
             best_parts.clear();
             best_parts.add(bestSplit.m_a);
@@ -330,7 +334,8 @@ public class TSVSongSplitOptimizer {
             best_parts.add(bestSplit2.m_b);
             best = bestSplit2Space;
         }
-        int bestSplit12Space = spaceUsed(new SongSplit[]{bestSplit1.m_a, bestSplit1.m_b, bestSplit2.m_a, bestSplit2.m_b}, max_buffer_size);        
+        int bestSplit12Space = (bestSplit1 == null || bestSplit2 == null ? Integer.MAX_VALUE :
+                spaceUsed(new SongSplit[]{bestSplit1.m_a, bestSplit1.m_b, bestSplit2.m_a, bestSplit2.m_b}, max_buffer_size));
         if (bestSplit12Space < best) {
             best_parts.clear();
             best_parts.add(bestSplit1.m_a);
