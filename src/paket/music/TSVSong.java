@@ -139,6 +139,9 @@ public class TSVSong {
                             }
                             lines.add("  db " + (8+i) + ", 0");  // zero out the volume of that channel
                             channelTime[i] += note.duration;
+                            if (note.duration == 0) {
+                                advanceTime = false;
+                            }
                         } else if (note.absoluteNote == TSVNote.SFX) {
                             if (parser.sfxs.containsKey(note.sfx)) {
                                 lines.add("  db MUSIC_CMD_PLAY_SFX_" + note.sfx.toUpperCase());
@@ -146,6 +149,9 @@ public class TSVSong {
                                 throw new Exception("Undefined SFX!: " + note.sfx);
                             }
                             channelTime[i] += note.duration;
+                            if (note.duration == 0) {
+                                advanceTime = false;
+                            }
                         } else if (note.absoluteNote == TSVNote.START_REPEAT) {
                             lines.add("  db MUSIC_CMD_REPEAT, " + note.volume);
                             advanceTime = false;
@@ -164,6 +170,22 @@ public class TSVSong {
 //                            lines.add("  db MUSIC_CMD_TRANSPOSE_UP");
 //                            advanceTime = false;
                         } else if (note.absoluteNote == TSVNote.PLAY_SONG) {
+                            // playSong ends the song, so anything else other
+                            // channels do at this time step must go before it
+                            // (except another playSong, or they would wait for
+                            // each other forever; the first one wins):
+                            boolean othersPending = false;
+                            for(int j = 0;j<N_CHANNELS;j++) {
+                                if (j != i && index[j]<channels[j].size() && currentTime >= channelTime[j] &&
+                                    channels[j].get(index[j]).absoluteNote != TSVNote.PLAY_SONG) {
+                                    othersPending = true;
+                                }
+                            }
+                            if (othersPending) {
+                                index[i]--;  // try again in the next pass
+                                advanceTime = false;
+                                continue;
+                            }
                             PAKSong song = game.getOrCreateSong(note.sfx, PAKSong.TYPE_TSV, config);
                             int offset = game.songs.indexOf(song);
                             lines.add("  db MUSIC_CMD_PLAY_SONG, " + note.duration +", " + offset * 2);
@@ -327,6 +349,15 @@ public class TSVSong {
                         lastNote.duration -= 1;  // to make sure the playSong command does not mess up song tempo
                     }
                 }
+            }
+            // The playSong command goes in the last channel, so that channel
+            // must reach the last time step of the part, even if its notes stop
+            // earlier, or it has none (e.g., a note that started before the part):
+            int missingTime = (end - start - 1) - s.channelLength(N_CHANNELS - 1);
+            if (missingTime > 0) {
+                TSVNote note = new TSVNote(missingTime);
+                note.absoluteNote = TSVNote.NOTHING;
+                s.channels[N_CHANNELS - 1].add(note);
             }
             s.channels[N_CHANNELS - 1].add(n);
         }
