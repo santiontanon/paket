@@ -139,6 +139,9 @@ public class TSVSong {
                             }
                             lines.add("  db " + (8+i) + ", 0");  // zero out the volume of that channel
                             channelTime[i] += note.duration;
+                            if (note.duration == 0) {
+                                advanceTime = false;
+                            }
                         } else if (note.absoluteNote == TSVNote.SFX) {
                             if (parser.sfxs.containsKey(note.sfx)) {
                                 lines.add("  db MUSIC_CMD_PLAY_SFX_" + note.sfx.toUpperCase());
@@ -146,6 +149,9 @@ public class TSVSong {
                                 throw new Exception("Undefined SFX!: " + note.sfx);
                             }
                             channelTime[i] += note.duration;
+                            if (note.duration == 0) {
+                                advanceTime = false;
+                            }
                         } else if (note.absoluteNote == TSVNote.START_REPEAT) {
                             lines.add("  db MUSIC_CMD_REPEAT, " + note.volume);
                             advanceTime = false;
