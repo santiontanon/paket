@@ -51,8 +51,13 @@ public abstract class Platform {
 
     public int PATH_FINDING_WALK_TILE_WIDTH = 4;
     
+    public static final int DEFAULT_PSG_MASTER_FREQUENCY = 111861;
+    public static final int MIN_PSG_PERIOD = 1;
+    public static final int MAX_PSG_TONE_PERIOD = 4095;
+    public static final int MAX_PSG_NOISE_PERIOD = 31;
+
     public int basePSGReg7Value = 0xb8;
-    public int PSGMasterFrequency = 111861;
+    public int PSGMasterFrequency = DEFAULT_PSG_MASTER_FREQUENCY;
     
     public PAKETConfig config;
     
@@ -112,6 +117,20 @@ public abstract class Platform {
         TEXT_AREA_WIDTH_IN_PIXELS = SCREEN_WIDTH_IN_TILES*TILE_WIDTH;
     }
     
+
+    public int scalePSGPeriod(int msxPeriod, int min, int max) {
+        if (PSGMasterFrequency == DEFAULT_PSG_MASTER_FREQUENCY) {
+            return Math.max(min, Math.min(max, msxPeriod));
+        }
+        int scaled = (int) Math.round(msxPeriod * ((double) PSGMasterFrequency / DEFAULT_PSG_MASTER_FREQUENCY));
+        return Math.max(min, Math.min(max, scaled));
+    }
+
+    public int scalePSGPeriodOffset(int msxOffset) {
+        if (msxOffset == 0 || PSGMasterFrequency == DEFAULT_PSG_MASTER_FREQUENCY) return msxOffset;
+        int scaled = (int) Math.round(msxOffset * ((double) PSGMasterFrequency / DEFAULT_PSG_MASTER_FREQUENCY));
+        return scaled == 0 ? (msxOffset > 0 ? 1 : -1) : scaled;
+    }
 
     public abstract void initPlatform(HashMap<String, String> assemblerVariables, PAKGame game);
     

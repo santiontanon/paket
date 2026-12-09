@@ -28,8 +28,7 @@ import paket.compiler.optimizers.ObjectTypesOptimizer;
 import paket.compiler.optimizers.RoomOptimizer;
 import paket.compiler.optimizers.TextStringsOptimizer;
 import paket.compiler.optimizers.TilesOptimizer;
-import paket.music.TSVInstrument;
-import paket.music.TSVNote;
+import paket.music.TSVMusicExporter;
 import paket.music.TSVSong;
 import paket.music.TSVSongSplitOptimizer;
 import paket.music.TSVMusicParser;
@@ -1368,14 +1367,12 @@ public class PAKETCompiler {
         
         int totalUncompressedSize = 0;
         int totalCompressedSize = 0;
-        boolean usesSetVolume = false;
 
         PAKET.createFoldersIfNecessary(destinationFolder + "/src/data/songs");
         
-        List<Integer> notesUsed = new ArrayList<>();
         List<TSVSong> tsvSongs = new ArrayList<>();
         
-        // Search all the Songs, and get all the notes and instruments used:
+        // Search all the Songs (including transitive subSongsPlayed):
         List<PAKSong> batch = new ArrayList<>();
         List<PAKSong> nextBatch = new ArrayList<>();
         batch.addAll(game.songs);
@@ -1385,8 +1382,6 @@ public class PAKETCompiler {
                 TSVSong tsvSong = parser.loadTSVMusic(filePath, config);
                 tsvSong.fileName = song.fileName;
                 tsvSong.loopBackTime = 0;
-                tsvSong.findNotesUsedBySong(0, notesUsed);
-                if (tsvSong.usesSetVolume()) usesSetVolume = true;
                 tsvSongs.add(tsvSong);
                 for(String songName:tsvSong.subSongsPlayed) {
                     if (!game.songExists(songName)) {
@@ -1399,97 +1394,10 @@ public class PAKETCompiler {
             nextBatch.clear();
         }
         
-        Collections.sort(notesUsed);
-        
-        String music_instrument_constants = "";
-        String music_instrument_profiles = "";
-        int offset = 0;
-        for(String instrumentName:parser.instruments.keySet()) {
-            TSVInstrument instrument = parser.instruments.get(instrumentName);
-            music_instrument_constants += "MUSIC_INSTRUMENT_" + instrumentName.toUpperCase() + ":  equ " + offset + "\n";
-            offset += instrument.volume.size();
-            music_instrument_profiles += instrumentName + "_instrument_profile:\n    db ";
-            for(int i = 0;i<instrument.volume.size();i++) {
-                if (i > 0) {
-                    music_instrument_profiles += ",";
-                }
-                music_instrument_profiles += instrument.volume.get(i);
-            }
-            if (!instrumentName.equals(TSVMusicParser.SQUARE_WAVE)) {
-                // Repeat: 
-                // Here, we put a negative number:
-                // -1: loops the last volume
-                // -2: the last 2 volumes, etc.
-                offset += 1;
-                music_instrument_profiles += "," + instrument.repeat;
-            }
-            music_instrument_profiles += "\n";
-        }
-        String music_command_constants = "";
-        String music_sfx_command_jumps = "";
-        String music_sfx_commands = "";
-        int nextCommandId = 11;
-        boolean first = true;
-        
-        if (parser.useInstrumentSpeed) {
-            music_command_constants += "MUSIC_CMD_INSTRUMENT_SPEED1: equ " + nextCommandId + "+MUSIC_CMD_FLAG\n";
-            nextCommandId++;
-            music_command_constants += "MUSIC_CMD_INSTRUMENT_SPEED2: equ " + nextCommandId + "+MUSIC_CMD_FLAG\n";
-            nextCommandId++;
-            music_command_constants += "MUSIC_CMD_INSTRUMENT_SPEED3: equ " + nextCommandId + "+MUSIC_CMD_FLAG\n";
-            nextCommandId++;
-            assemblerVariables.put("MUSIC_USE_INSTRUMENT_SPEED", "1");
-        } else {
-            assemblerVariables.put("MUSIC_USE_INSTRUMENT_SPEED", "0");
-        }
-        if (usesSetVolume) {
-            music_command_constants += "MUSIC_CMD_SET_VOLUME1: equ " + nextCommandId + "+MUSIC_CMD_FLAG\n";
-            nextCommandId++;
-            music_command_constants += "MUSIC_CMD_SET_VOLUME2: equ " + nextCommandId + "+MUSIC_CMD_FLAG\n";
-            nextCommandId++;
-            music_command_constants += "MUSIC_CMD_SET_VOLUME3: equ " + nextCommandId + "+MUSIC_CMD_FLAG\n";
-            nextCommandId++;
-            assemblerVariables.put("MUSIC_USE_SET_VOLUME", "1");
-        } else {
-            assemblerVariables.put("MUSIC_USE_SET_VOLUME", "0");
-        }
-        
-        for(String sfxName:parser.sfxs.keySet()) {
-            PAKSFX sfx = parser.sfxs.get(sfxName);
-            game.sfxs.add(parser.sfxs.get(sfxName));
-            
-            music_command_constants += "MUSIC_CMD_PLAY_SFX_"+sfxName.toUpperCase()+":  equ "+nextCommandId+"+MUSIC_CMD_FLAG\n";
-            nextCommandId++;
-            
-            music_sfx_command_jumps += "    dec a  ; MUSIC_CMD_PLAY_SFX_"+sfxName.toUpperCase()+"\n";
-            music_sfx_command_jumps += "    jp z,sound_update_PLAY_SFX_"+sfxName.toUpperCase()+"\n";
-            
-            if (first) {
-                music_sfx_commands = "sound_update_PLAY_SFX_"+sfxName.toUpperCase()+":\n" +
-                                     "    push hl\n" +
-                                     "    ld hl,"+sfx.name+"\n" +
-                                     "sound_update_PLAY_SFX_continue:\n" +
-                                     "    ld a,SFX_PRIORITY_MUSIC\n" +
-                                     "    call play_SFX_with_priority\n" +
-                                     "    pop hl\n" +
-                                     "    jp sound_update_internal_loop\n" +
-                                     "\n";
-                first = false;
-            } else {
-                music_sfx_commands += "sound_update_PLAY_SFX_"+sfxName.toUpperCase()+":\n" +
-                                      "    push hl\n" +
-                                      "        ld hl,"+sfx.name+"\n" +
-                                      "        jp sound_update_PLAY_SFX_continue\n" +
-                                      "\n" +
-                                      "\n"; 
-            }
-        }
+        // Analyze songs & emit feature flags, descriptors, envelope streams, SFX table, and note table:
+        TSVMusicExporter exporter = new TSVMusicExporter(tsvSongs, parser);
+        exporter.populateAssemblerVariables(assemblerVariables, parser, platform, game);
 
-        assemblerVariables.put("MUSIC_INSTRUMENT_CONSTANTS", music_instrument_constants);        
-        assemblerVariables.put("MUSIC_COMMAND_CONSTANTS", music_command_constants);        
-        assemblerVariables.put("MUSIC_INSTRUMENT_PROFILES", music_instrument_profiles);
-        assemblerVariables.put("MUSIC_SFX_COMMAND_JUMPS", music_sfx_command_jumps);
-        assemblerVariables.put("MUSIC_SFX_COMMANDS", music_sfx_commands);
         assemblerVariables.put("MUSIC_TYPE_TSV", "1");        
         assemblerVariables.put("SOUND_CONSTANTS_INCLUDE", "include \"sound-constants-autogenerated.asm\"\n");
         assemblerVariables.put("SOUND_PLAYER_INCLUDE", "include \"sound-autogenerated.asm\"");
@@ -1506,8 +1414,11 @@ public class PAKETCompiler {
         instantiateAsmPatternFromResources("sound-constants.asm-pattern", destinationFolder+"/src/sound-constants-autogenerated.asm", assemblerVariables, platform);
         
         if (config.attemptToSplitSongs) {
-            TSVSongSplitOptimizer o = new TSVSongSplitOptimizer(notesUsed, destinationFolder, parser, game, config);
+            TSVSongSplitOptimizer o = new TSVSongSplitOptimizer(exporter.notesUsed, exporter.inlineDrumsAnyCh, destinationFolder, parser, game, config);
             tsvSongs = o.optimallySplitSongs(tsvSongs);
+            if (exporter.refreshPlaySongFlag(tsvSongs, assemblerVariables)) {
+                instantiateAsmPatternFromResources("sound-constants.asm-pattern", destinationFolder+"/src/sound-constants-autogenerated.asm", assemblerVariables, platform);
+            }
         }
         
         // Align the PAKSongs with the new optimally split songs:
@@ -1527,7 +1438,7 @@ public class PAKETCompiler {
             
             String fileNameWithoutExtension = PAKETCompiler.getTSVSongfileNameWithoutExtension(tsvSong.fileName);
             fileNameWithoutExtension = "data/songs/" + fileNameWithoutExtension;
-            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(tsvSong, destinationFolder + "/src/" + fileNameWithoutExtension, notesUsed, game, config);
+            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(tsvSong, destinationFolder + "/src/" + fileNameWithoutExtension, exporter.notesUsed, exporter.inlineDrumsAnyCh, game, config);
             if (game.music_buffer_size < sizes.m_a) {
                 game.music_buffer_size = sizes.m_a;
             }
@@ -1552,22 +1463,8 @@ public class PAKETCompiler {
             game.song_data_size = song_compressed_size;
         }
         
-        // Assembler variables:
-        assemblerVariables.put("SONG_DATA", assembler1 + assembler2);        
-        
-        String note_period_table = "";
-        for(int idx = 0;idx<notesUsed.size();idx++) {
-            int note = notesUsed.get(idx);
-            int period = TSVNote.PSGNotePeriod(note, platform.PSGMasterFrequency); 
-            if (idx%8 == 0) note_period_table += "\n    db ";
-            note_period_table += (period/256) + "," + (period%256);
-            if (idx%8 != 7) note_period_table += ",  ";
-        }
-        if (note_period_table.endsWith(",  ")) {
-            note_period_table = note_period_table.substring(0, note_period_table.length()-3);
-        }
-        note_period_table+="\n";
-        assemblerVariables.put("NOTE_PERIOD_TABLE", note_period_table);
+        assemblerVariables.put("SONG_DATA", assembler1 + assembler2);
+        config.info(exporter.summary(platform));
     }
         
         

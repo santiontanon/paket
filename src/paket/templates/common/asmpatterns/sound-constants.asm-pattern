@@ -1,27 +1,211 @@
 ;-----------------------------------------------
 ; Sound related constants:
-; instrument codes are the indexes of their first byte in the profile
+; 0-based instrument IDs into instrument_descriptor_table:
 {MUSIC_INSTRUMENT_CONSTANTS}
 
-MUSIC_USE_INSTRUMENT_SPEED: equ {MUSIC_USE_INSTRUMENT_SPEED}
-MUSIC_USE_SET_VOLUME: equ {MUSIC_USE_SET_VOLUME}
+; Feature flags (0 = omitted from ROM/RAM, 1 = enabled):
+{MUSIC_FEATURE_FLAGS}
 
-SFX_PRIORITY_MUSIC:                equ 1    ; this is the lowest priority
-SFX_PRIORITY_LOW:                equ 2
-SFX_PRIORITY_HIGH:                equ 3
+; Platform PSG mixer defaults:
+PSG_MIXER_IO_MASK:          equ {PSG_MIXER_IO_MASK}
+PSG_MIXER_TONE_ONLY_ALL:    equ {PSG_MIXER_TONE_ONLY_ALL}
 
-MUSIC_CMD_FLAG:                    equ #80
-MUSIC_CMD_TIME_STEP_FLAG:        equ #40
+; Envelope stream terminators & encoding constants:
+ENV_CMD_HOLD:               equ #ff
+ENV_CMD_LOOP:               equ #fe
+PITCH_OFFSET_BIAS:          equ #80
+MIXER_BYTE_TONE:            equ #20
+ENV_SHAPE_NONE:             equ #ff
+PSG_VOL_HW_ENV_BIT:         equ #10
 
-MUSIC_CMD_SKIP:  equ 0 + MUSIC_CMD_FLAG
-MUSIC_CMD_SET_INSTRUMENT:  equ 1 + MUSIC_CMD_FLAG
+; Derived internal feature flags:
+_MUSIC_USE_ENV_LOOP:        equ MUSIC_USE_ARPEGGIOS | MUSIC_USE_PITCH_ENV | MUSIC_USE_VOL_LOOP | MUSIC_USE_MIXER_ENV | MUSIC_USE_HW_ENV_OFFSET
+_MUSIC_USE_BASE_PERIOD:     equ MUSIC_USE_PITCH_ENV | MUSIC_USE_GLIDE | MUSIC_USE_PORTAMENTO
+_MUSIC_USE_PITCH_CACHE:     equ MUSIC_USE_PITCH_ENV & (MUSIC_USE_ARPEGGIOS | MUSIC_USE_GLIDE | MUSIC_USE_PORTAMENTO)
+_MUSIC_USE_PERIOD_DIRTY:    equ (MUSIC_USE_ARPEGGIOS & _MUSIC_USE_BASE_PERIOD) | MUSIC_USE_GLIDE | MUSIC_USE_PORTAMENTO
+_MUSIC_USE_DIV16:           equ MUSIC_USE_GLIDE | MUSIC_USE_PORTAMENTO | MUSIC_USE_HW_ENV
+_MUSIC_USE_ADD_SIGNED:      equ MUSIC_USE_PITCH_ENV | MUSIC_USE_HW_ENV_OFFSET
+_MUSIC_USE_CH_MIXER_TABLES: equ MUSIC_USE_MIXER_ENV | (MUSIC_USE_INLINE_DRUMS & MUSIC_INLINE_DRUMS_ANY_CH)
+_MUSIC_USE_MIXER_CUR:       equ MUSIC_USE_MIXER_ENV & (MUSIC_USE_HW_ENV | MUSIC_USE_INLINE_DRUMS)
+
+; Instrument descriptor stride (fields gated by feature flags):
+IF MUSIC_USE_VOL_SPEED = 1
+_INSTR_OFF_0:               equ 3
+ELSE
+_INSTR_OFF_0:               equ 2
+ENDIF
+IF MUSIC_USE_ARPEGGIOS = 1
+IF MUSIC_USE_ARP_SPEED = 1
+_INSTR_OFF_1:               equ _INSTR_OFF_0 + 3
+ELSE
+_INSTR_OFF_1:               equ _INSTR_OFF_0 + 2
+ENDIF
+ELSE
+_INSTR_OFF_1:               equ _INSTR_OFF_0
+ENDIF
+IF MUSIC_USE_PITCH_ENV = 1
+_INSTR_OFF_2:               equ _INSTR_OFF_1 + 2
+ELSE
+_INSTR_OFF_2:               equ _INSTR_OFF_1
+ENDIF
+IF MUSIC_USE_GLIDE = 1
+_INSTR_OFF_3:               equ _INSTR_OFF_2 + 1
+ELSE
+_INSTR_OFF_3:               equ _INSTR_OFF_2
+ENDIF
+IF MUSIC_USE_PORTAMENTO = 1
+_INSTR_OFF_4:               equ _INSTR_OFF_3 + 1
+ELSE
+_INSTR_OFF_4:               equ _INSTR_OFF_3
+ENDIF
+IF MUSIC_USE_MIXER_ENV = 1
+_INSTR_OFF_5:               equ _INSTR_OFF_4 + 2
+ELSE
+_INSTR_OFF_5:               equ _INSTR_OFF_4
+ENDIF
+IF MUSIC_USE_HW_ENV = 1
+IF MUSIC_USE_HW_ENV_OFFSET = 1
+_INSTR_OFF_6:               equ _INSTR_OFF_5 + 4
+ELSE
+_INSTR_OFF_6:               equ _INSTR_OFF_5 + 2
+ENDIF
+ELSE
+_INSTR_OFF_6:               equ _INSTR_OFF_5
+ENDIF
+INSTR_DESC_SIZE:            equ _INSTR_OFF_6
+
+; Per-channel RAM struct layout (indexed via IX):
+CH_INSTRUMENT:              equ 0
+CH_ENV_PTR_L:               equ 1
+CH_ENV_PTR_H:               equ 2
+CH_ACTIVE:                  equ 3
+_CH_OFF_0:                  equ 4
+IF MUSIC_USE_VOL_SPEED = 1
+CH_VOL_SPEED:               equ _CH_OFF_0
+CH_VOL_CNT:                 equ _CH_OFF_0 + 1
+_CH_OFF_0B:                 equ _CH_OFF_0 + 2
+ELSE
+_CH_OFF_0B:                 equ _CH_OFF_0
+ENDIF
+IF MUSIC_USE_SET_VOLUME = 1
+CH_VOLUME:                  equ _CH_OFF_0B
+_CH_OFF_1:                  equ _CH_OFF_0B + 1
+ELSE
+_CH_OFF_1:                  equ _CH_OFF_0B
+ENDIF
+IF MUSIC_USE_ARPEGGIOS = 1
+CH_BASE_NOTE:               equ _CH_OFF_1
+CH_ARP_PTR_L:               equ _CH_OFF_1 + 1
+CH_ARP_PTR_H:               equ _CH_OFF_1 + 2
+IF MUSIC_USE_ARP_SPEED = 1
+CH_ARP_SPEED:               equ _CH_OFF_1 + 3
+CH_ARP_CNT:                 equ _CH_OFF_1 + 4
+_CH_OFF_2:                  equ _CH_OFF_1 + 5
+ELSE
+_CH_OFF_2:                  equ _CH_OFF_1 + 3
+ENDIF
+ELSE
+_CH_OFF_2:                  equ _CH_OFF_1
+ENDIF
+IF _MUSIC_USE_BASE_PERIOD = 1
+CH_BASE_PERIOD_L:           equ _CH_OFF_2
+CH_BASE_PERIOD_H:           equ _CH_OFF_2 + 1
+_CH_OFF_3:                  equ _CH_OFF_2 + 2
+ELSE
+_CH_OFF_3:                  equ _CH_OFF_2
+ENDIF
+IF MUSIC_USE_PITCH_ENV = 1
+CH_PITCH_PTR_L:             equ _CH_OFF_3
+CH_PITCH_PTR_H:             equ _CH_OFF_3 + 1
+IF _MUSIC_USE_PITCH_CACHE = 1
+CH_PITCH_OFF:               equ _CH_OFF_3 + 2
+_CH_OFF_4:                  equ _CH_OFF_3 + 3
+ELSE
+_CH_OFF_4:                  equ _CH_OFF_3 + 2
+ENDIF
+ELSE
+_CH_OFF_4:                  equ _CH_OFF_3
+ENDIF
+IF MUSIC_USE_GLIDE = 1
+CH_LAST_PERIOD_L:           equ _CH_OFF_4
+CH_LAST_PERIOD_H:           equ _CH_OFF_4 + 1
+CH_GLIDE_DIV:               equ _CH_OFF_4 + 2
+_CH_OFF_5:                  equ _CH_OFF_4 + 3
+ELSE
+_CH_OFF_5:                  equ _CH_OFF_4
+ENDIF
+IF MUSIC_USE_PORTAMENTO = 1
+CH_PORTA_TICKS:             equ _CH_OFF_5
+CH_PENDING_SLIDE:           equ _CH_OFF_5 + 1
+CH_SLIDE_REM:               equ _CH_OFF_5 + 2
+CH_SLIDE_TGT:               equ _CH_OFF_5 + 3
+CH_SLIDE_POS_L:             equ _CH_OFF_5 + 4
+CH_SLIDE_POS_H:             equ _CH_OFF_5 + 5
+CH_SLIDE_STEP_L:            equ _CH_OFF_5 + 6
+CH_SLIDE_STEP_H:            equ _CH_OFF_5 + 7
+_CH_OFF_6:                  equ _CH_OFF_5 + 8
+ELSE
+_CH_OFF_6:                  equ _CH_OFF_5
+ENDIF
+IF MUSIC_USE_INLINE_DRUMS = 1
+IF MUSIC_INLINE_DRUMS_ANY_CH = 1
+CH_INLINE_PTR_L:            equ _CH_OFF_6
+CH_INLINE_PTR_H:            equ _CH_OFF_6 + 1
+CH_SAVED_PER_L:             equ _CH_OFF_6 + 2
+CH_SAVED_PER_H:             equ _CH_OFF_6 + 3
+CH_SAVED_VOL:               equ _CH_OFF_6 + 4
+_CH_OFF_7:                  equ _CH_OFF_6 + 5
+ELSE
+_CH_OFF_7:                  equ _CH_OFF_6
+ENDIF
+ELSE
+_CH_OFF_7:                  equ _CH_OFF_6
+ENDIF
+IF MUSIC_USE_MIXER_ENV = 1
+CH_MIXER_PTR_L:             equ _CH_OFF_7
+CH_MIXER_PTR_H:             equ _CH_OFF_7 + 1
+IF _MUSIC_USE_MIXER_CUR = 1
+CH_MIXER_CUR:               equ _CH_OFF_7 + 2
+_CH_OFF_8:                  equ _CH_OFF_7 + 3
+ELSE
+_CH_OFF_8:                  equ _CH_OFF_7 + 2
+ENDIF
+ELSE
+_CH_OFF_8:                  equ _CH_OFF_7
+ENDIF
+IF MUSIC_USE_HW_ENV = 1
+CH_HW_ENV_SHAPE:            equ _CH_OFF_8
+CH_HW_ENV_DIV:              equ _CH_OFF_8 + 1
+CH_LAST_VOL:                equ _CH_OFF_8 + 2
+IF MUSIC_USE_HW_ENV_OFFSET = 1
+CH_HW_ENV_OFF_PTR_L:        equ _CH_OFF_8 + 3
+CH_HW_ENV_OFF_PTR_H:        equ _CH_OFF_8 + 4
+CH_HW_ENV_OFF_CUR:          equ _CH_OFF_8 + 5
+_CH_OFF_9:                  equ _CH_OFF_8 + 6
+ELSE
+_CH_OFF_9:                  equ _CH_OFF_8 + 3
+ENDIF
+ELSE
+_CH_OFF_9:                  equ _CH_OFF_8
+ENDIF
+MUSIC_CH_STRUCT_SIZE:       equ _CH_OFF_9
+
+SFX_PRIORITY_MUSIC:         equ 1    ; lowest priority
+SFX_PRIORITY_LOW:           equ 2
+SFX_PRIORITY_HIGH:          equ 3
+
+MUSIC_CMD_FLAG:             equ #80
+MUSIC_CMD_TIME_STEP_FLAG:   equ #40
+
+MUSIC_CMD_SKIP:                 equ 0 + MUSIC_CMD_FLAG
+MUSIC_CMD_SET_INSTRUMENT:       equ 1 + MUSIC_CMD_FLAG
 MUSIC_CMD_PLAY_INSTRUMENT_CH1:  equ 2 + MUSIC_CMD_FLAG
 MUSIC_CMD_PLAY_INSTRUMENT_CH2:  equ 3 + MUSIC_CMD_FLAG
 MUSIC_CMD_PLAY_INSTRUMENT_CH3:  equ 4 + MUSIC_CMD_FLAG
-MUSIC_CMD_GOTO:  equ 5 + MUSIC_CMD_FLAG
-MUSIC_CMD_REPEAT:  equ 6 + MUSIC_CMD_FLAG
-MUSIC_CMD_END_REPEAT:  equ 7 + MUSIC_CMD_FLAG
-MUSIC_CMD_END:  equ 8 + MUSIC_CMD_FLAG
-SFX_CMD_END:  equ 9 + MUSIC_CMD_FLAG
-MUSIC_CMD_PLAY_SONG:  equ 10 + MUSIC_CMD_FLAG
+MUSIC_CMD_GOTO:                 equ 5 + MUSIC_CMD_FLAG
+MUSIC_CMD_REPEAT:               equ 6 + MUSIC_CMD_FLAG
+MUSIC_CMD_END_REPEAT:           equ 7 + MUSIC_CMD_FLAG
+MUSIC_CMD_END:                  equ 8 + MUSIC_CMD_FLAG
+SFX_CMD_END:                    equ 9 + MUSIC_CMD_FLAG
+MUSIC_CMD_PLAY_SONG:            equ 10 + MUSIC_CMD_FLAG
 {MUSIC_COMMAND_CONSTANTS}

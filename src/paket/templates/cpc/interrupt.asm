@@ -33,7 +33,7 @@ interrupt_callback_continue:
         ld b, #f5
         in a, (c)
         rra     
-        jr nc, interrupt_callback_not_vsync
+        jr nc, interrupt_callback_not_vsync_check_sound
     
         ; we are in a vsync, do whatever we need to do once per game frame:
         ld bc, vsyncs_since_last_frame
@@ -49,19 +49,31 @@ interrupt_callback_do_not_increment_vsyncs:
         ld (bc), a   ; increment "game_cycle"
         xor a
         ld (interrupt_count), a
+IF IS_6128 == 1 && (SCRIPT_SAVE_GAME_USED + SCRIPT_LOAD_GAME_USED != 0)
+        ld a, (current_4000_page)
+        push af
+            push hl
+            push de
+                call paketdsk_interrupt_execute_tickers
+            pop de
+            pop hl
+        pop af
+        SET_128K_PAGE_4000_A
+ENDIF
+        jr interrupt_callback_not_vsync
+
+interrupt_callback_not_vsync_check_sound:
+        ; Run sound_update on the interrupt right after switching to mode 0,
+        ; giving ~3 full interrupt slots before VSYNC so split-screen timing never glitches:
+        ld a, (interrupt_count)
+        cp SCREEN_MODE0_INTERRUPT_COUNT + 1
+        jr nz, interrupt_callback_not_vsync
 IF IS_6128 == 1
         ld a, (current_4000_page)
         push af
             ld a, (MUSIC_muted)
             or a
             call z, sound_update
-IF SCRIPT_SAVE_GAME_USED + SCRIPT_LOAD_GAME_USED != 0
-            push hl
-            push de
-                call paketdsk_interrupt_execute_tickers
-            pop de
-            pop hl
-ENDIF
         pop af
         SET_128K_PAGE_4000_A
 ELSE

@@ -14,6 +14,7 @@ import paket.util.Z80Assembler;
 public class TSVNote {
     public static final int MAX_VOLUME = 15;
     
+    public static final int INLINE_DRUM = -10;
     public static final int NOTHING = -9;
     public static final int SET_VOLUME = -8;
     public static final int CLEAR_TRANSPOSE = -7;
@@ -68,6 +69,7 @@ public class TSVNote {
     public int volume;
     public int duration;  // Also used to store song tempo in play_song command
     public int parameter;
+    public int slideTicks = 0;
     public String instrumentName;
     public String sfx = null;  // Also used to store song name in play_song command
     
@@ -78,6 +80,7 @@ public class TSVNote {
         volume = n.volume;
         duration = n.duration;
         parameter = n.parameter;
+        slideTicks = n.slideTicks;
         instrumentName = n.instrumentName;
         sfx = n.sfx;
     }
@@ -120,7 +123,12 @@ public class TSVNote {
     
     // for SFX:
     public TSVNote(String a_sfx, int a_duration) {
-        absoluteNote = SFX;
+        this(SFX, a_sfx, a_duration);
+    }
+
+    // for SFX or inline drum overlay:
+    public TSVNote(int a_command, String a_sfx, int a_duration) {
+        absoluteNote = a_command;
         volume = MAX_VOLUME;
         instrumentName = TSVMusicParser.SQUARE_WAVE;
         duration = a_duration;

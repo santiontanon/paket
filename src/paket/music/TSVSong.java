@@ -18,6 +18,12 @@ import paket.pak.PAKSong;
  */
 public class TSVSong {
     public static final int N_CHANNELS = 3;
+    public static final int MAX_SLIDE_TICKS = 127;
+    private static final int SLIDE_LEGATO_FLAG = 0x80;
+    private static final int PSG_VOL_REG_BASE = 8;
+    private static final int MAX_PSG_VOLUME = 15;
+    private static final String ASM_CMD_SKIP = "  db MUSIC_CMD_SKIP";
+    private static final String ASM_TIME_STEP_FLAG = "MUSIC_CMD_TIME_STEP_FLAG";
     
     public String fileName = null;
     public List<TSVNote> channels[];
@@ -36,6 +42,9 @@ public class TSVSong {
 
     @SuppressWarnings("unchecked")
     public TSVSong(TSVSong s) {
+        fileName = s.fileName;
+        loopBackTime = s.loopBackTime;
+        subSongsPlayed.addAll(s.subSongsPlayed);
         channels = new List[N_CHANNELS];
         for(int i = 0;i<N_CHANNELS;i++) {
             channels[i] = new ArrayList<>();
@@ -43,6 +52,10 @@ public class TSVSong {
                 channels[i].add(new TSVNote(n));
             }
         }
+    }
+
+    public static String sanitizeAsmId(String name) {
+        return name.trim().toUpperCase().replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
     }
     
     
@@ -83,16 +96,9 @@ public class TSVSong {
     }
     
     
-    public void convertToAssembler(String songName, List<Integer> notesUsed, PrintStream w, TSVMusicParser parser, PAKGame game, PAKETConfig config) throws Exception
-    {
-        convertToAssembler(songName, notesUsed, "  include \"../constants.asm\"", w, parser, game, config);
-    }
-    
-
-    public void convertToAssembler(String songName, List<Integer> notesUsed, String constantsInclude, PrintStream w, TSVMusicParser parser, PAKGame game, PAKETConfig config) throws Exception
+    public void convertToAssembler(String songName, List<Integer> notesUsed, String constantsInclude, boolean inlineDrumsAnyCh, PrintStream w, TSVMusicParser parser, PAKGame game, PAKETConfig config) throws Exception
     {
         String instrumentName[] = new String[N_CHANNELS];
-        int instrumentSpeed[] = new int[N_CHANNELS];
         int index[] = new int[N_CHANNELS];
         int channelTime[] = new int[N_CHANNELS];
         int currentTime = 0;
@@ -103,14 +109,12 @@ public class TSVSong {
             instrumentName[i] = TSVMusicParser.SQUARE_WAVE;
             index[i] = 0;
             channelTime[i] = 0;
-            instrumentSpeed[i] = 0;
         }
         currentTime = 0;
         
         lines.add(constantsInclude);
         lines.add("  org #0000");
         lines.add(songName + ":");
-        lines.add("  db 7,184");   // set all three channels to wave
         
         boolean repeatStart = false;
         while(true) {
@@ -131,22 +135,31 @@ public class TSVSong {
                         if (note.absoluteNote == TSVNote.NOTHING) {
                             // do nothing
                             channelTime[i] += note.duration;
-                        } else if (note.absoluteNote==-1) {
-                            // silence:
-                            if (!instrumentName[i].equals(TSVMusicParser.SQUARE_WAVE)) {
-                                lines.add("  db MUSIC_CMD_SET_INSTRUMENT, MUSIC_INSTRUMENT_SQUARE_WAVE, " + i);
-                                instrumentName[i] = TSVMusicParser.SQUARE_WAVE;
-                            }
-                            lines.add("  db " + (8+i) + ", 0");  // zero out the volume of that channel
+                        } else if (note.absoluteNote == -1) {
+                            // silence: shadow-buffer replayer marks channel inactive while preserving instrument
+                            lines.add("  db " + (PSG_VOL_REG_BASE + i) + ", 0");
                             channelTime[i] += note.duration;
                             if (note.duration == 0) {
                                 advanceTime = false;
                             }
                         } else if (note.absoluteNote == TSVNote.SFX) {
                             if (parser.sfxs.containsKey(note.sfx)) {
-                                lines.add("  db MUSIC_CMD_PLAY_SFX_" + note.sfx.toUpperCase());
+                                lines.add("  db MUSIC_CMD_PLAY_SFX, MUSIC_SFX_" + sanitizeAsmId(note.sfx));
                             } else {
                                 throw new Exception("Undefined SFX!: " + note.sfx);
+                            }
+                            channelTime[i] += note.duration;
+                            if (note.duration == 0) {
+                                advanceTime = false;
+                            }
+                        } else if (note.absoluteNote == TSVNote.INLINE_DRUM) {
+                            if (!parser.sfxs.containsKey(note.sfx)) {
+                                throw new Exception("Undefined inline drum SFX!: " + note.sfx);
+                            }
+                            if (inlineDrumsAnyCh) {
+                                lines.add("  db MUSIC_CMD_PLAY_INLINE_DRUM, " + i + ", MUSIC_SFX_" + sanitizeAsmId(note.sfx));
+                            } else {
+                                lines.add("  db MUSIC_CMD_PLAY_INLINE_DRUM, MUSIC_SFX_" + sanitizeAsmId(note.sfx));
                             }
                             channelTime[i] += note.duration;
                             if (note.duration == 0) {
@@ -163,12 +176,8 @@ public class TSVSong {
                             break;
                         } else if (note.absoluteNote == TSVNote.CLEAR_TRANSPOSE) {
                             throw new Exception("Transpose commands not yet supported!");
-//                            lines.add("  db MUSIC_CMD_CLEAR_TRANSPOSE");
-//                            advanceTime = false;
                         } else if (note.absoluteNote == TSVNote.TRANSPOSE_UP) {
                             throw new Exception("Transpose commands not yet supported!");
-//                            lines.add("  db MUSIC_CMD_TRANSPOSE_UP");
-//                            advanceTime = false;
                         } else if (note.absoluteNote == TSVNote.PLAY_SONG) {
                             // playSong ends the song, so anything else other
                             // channels do at this time step must go before it
@@ -188,28 +197,33 @@ public class TSVSong {
                             }
                             PAKSong song = game.getOrCreateSong(note.sfx, PAKSong.TYPE_TSV, config);
                             int offset = game.songs.indexOf(song);
-                            lines.add("  db MUSIC_CMD_PLAY_SONG, " + note.duration +", " + offset * 2);
+                            lines.add("  db MUSIC_CMD_PLAY_SONG, " + note.duration + ", " + offset * 2);
                         } else if (note.absoluteNote == TSVNote.SET_VOLUME) {
-                            lines.add("  db MUSIC_CMD_SET_VOLUME" + (i+1) + ", " + (15 - note.volume));
+                            lines.add("  db MUSIC_CMD_SET_VOLUME" + (i+1) + ", " + (MAX_PSG_VOLUME - note.volume));
                             advanceTime = false;
                         } else {
+                            String canonicalInst = parser.resolveInstrumentName(note.instrumentName);
+                            if (canonicalInst == null) {
+                                throw new Exception("Undefined instrument " + note.instrumentName);
+                            }
+                            boolean sameInstrument = instrumentName[i].equals(canonicalInst);
                             // We also include the instruments in repeat starts, just in case:
-                            if (!instrumentName[i].equals(note.instrumentName) || repeatStart) {
-                                if (!parser.instruments.containsKey(note.instrumentName)) {
-                                    throw new Exception("Undefined instrument " + note.instrumentName);
+                            if (!sameInstrument || repeatStart) {
+                                lines.add("  db MUSIC_CMD_SET_INSTRUMENT, MUSIC_INSTRUMENT_" + sanitizeAsmId(canonicalInst) + ", " + i);
+                                instrumentName[i] = canonicalInst;
+                            }
+                            if (note.slideTicks > 0) {
+                                if (note.slideTicks > MAX_SLIDE_TICKS) {
+                                    throw new Exception("slide(" + note.slideTicks + ") exceeds max " + MAX_SLIDE_TICKS);
                                 }
-                                lines.add("  db MUSIC_CMD_SET_INSTRUMENT, MUSIC_INSTRUMENT_" + note.instrumentName.toUpperCase() + ", " + i);
-                                instrumentName[i] = note.instrumentName;
-                                // change speed if necessary:
-                                TSVInstrument instrument = parser.instruments.get(note.instrumentName);
-                                if (instrument.speed != instrumentSpeed[i]) {
-                                    lines.add("  db MUSIC_CMD_INSTRUMENT_SPEED" + (i+1) +", " + (instrument.speed + 1));
-                                    instrumentSpeed[i] = instrument.speed;
-                                }
-                            }  
-//                            int period = PSGNote.PSGNotePeriod(note.absoluteNote); 
-//                            lines.add("  db MUSIC_CMD_PLAY_INSTRUMENT_CH" + (i+1) + ", " + (period/256) + ", " + (period%256));
-                            lines.add("  db MUSIC_CMD_PLAY_INSTRUMENT_CH" + (i+1) + ", " + notesUsed.indexOf(note.absoluteNote));
+                                int slideArg = note.slideTicks | (sameInstrument ? SLIDE_LEGATO_FLAG : 0);
+                                lines.add("  db MUSIC_CMD_SLIDE, " + i + ", " + slideArg);
+                            }
+                            int noteIdx = notesUsed.indexOf(note.absoluteNote);
+                            if (noteIdx < 0) {
+                                throw new Exception("Note " + note.absoluteNote + " not found in notesUsed table!");
+                            }
+                            lines.add("  db MUSIC_CMD_PLAY_INSTRUMENT_CH" + (i+1) + ", " + (noteIdx * 2));
                             channelTime[i] += note.duration;
                             if (note.duration == 0) {
                                 advanceTime = false;
@@ -222,7 +236,7 @@ public class TSVSong {
             }
             if (done) break;
             if (advanceTime) {
-                lines.add("  db MUSIC_CMD_SKIP");
+                lines.add(ASM_CMD_SKIP);
                 currentTime++;
                 repeatStart = false;
             }
@@ -234,40 +248,43 @@ public class TSVSong {
             lines.add("  dw (" + songName + "_loop - " + songName + ")");
         }
         
-        // optimize lines:
+        // Optimize lines: fold standalone MUSIC_CMD_SKIP into previous time-step-capable command,
+        // and trim unreachable commands after MUSIC_CMD_PLAY_SONG:
         boolean done = false;
         for(int i = 0;i<lines.size();i++) {
-            if (lines.get(i).equals("  db MUSIC_CMD_SKIP")) {
-                String previous = lines.get(i - 1);
-                if (previous.startsWith("  db MUSIC_CMD_PLAY_SFX_") && 
-                    !previous.contains("MUSIC_CMD_TIME_STEP_FLAG")) {
-                    lines.set(i - 1, previous + " + MUSIC_CMD_TIME_STEP_FLAG");
-                    lines.remove(i);
-                    i--;
-                } else if (previous.startsWith("  db MUSIC_CMD_PLAY_INSTRUMENT_CH") &&
-                           !previous.contains("MUSIC_CMD_TIME_STEP_FLAG")) {
-                    int idx = previous.indexOf(", ");
-                    String newLine = previous.substring(0, idx) + " + MUSIC_CMD_TIME_STEP_FLAG" + previous.substring(idx);
-                    lines.set(i - 1, newLine);
-                    lines.remove(i);
-                    i--;
-                }
-            }
             if (done) {
                 lines.remove(i);
                 i--;
-            } else {
-                if (lines.get(i).startsWith("  db MUSIC_CMD_PLAY_SONG")) {
-                    done = true;
+                continue;
+            }
+            if (i > 0 && lines.get(i).equals(ASM_CMD_SKIP)) {
+                String previous = lines.get(i - 1);
+                if (!previous.contains(ASM_TIME_STEP_FLAG) && isTimeStepFoldable(previous)) {
+                    int commaIdx = previous.indexOf(',');
+                    String newLine = previous.substring(0, commaIdx) + " + " + ASM_TIME_STEP_FLAG + previous.substring(commaIdx);
+                    lines.set(i - 1, newLine);
+                    lines.remove(i);
+                    i--;
+                    continue;
                 }
+            }
+            if (lines.get(i).startsWith("  db MUSIC_CMD_PLAY_SONG")) {
+                done = true;
             }
         }
         
         // write lines:
         for(String line:lines) w.println(line);
-        
-//        config.info("Channel times: " + channelTime[0] + ", " + channelTime[1] + ", " + channelTime[2]);
-    }    
+    }
+
+    private static boolean isTimeStepFoldable(String line) {
+        return line.startsWith("  db MUSIC_CMD_PLAY_SFX,")
+                || line.startsWith("  db MUSIC_CMD_PLAY_INLINE_DRUM,")
+                || line.startsWith("  db MUSIC_CMD_PLAY_INSTRUMENT_CH")
+                || line.equals("  db 8, 0")
+                || line.equals("  db 9, 0")
+                || line.equals("  db 10, 0");
+    }
     
     
     public void findNotesUsedBySong(int transposeRange, List<Integer> notes)
@@ -306,8 +323,8 @@ public class TSVSong {
                 if (time >= start && time < end) {
                     if (s.channels[i].isEmpty()) {
                         // first note:
-                        if (repeats > 0) {
-                            // Cannot break in the middle of a repeat:
+                        if (repeats > 0 || (time == start && n.slideTicks > 0)) {
+                            // Cannot break in the middle of a repeat or right before a slide():
                             return null;
                         }
                         if (time > start) {
@@ -369,7 +386,7 @@ public class TSVSong {
     {
         for(int i = 0;i<N_CHANNELS;i++) {
             for(TSVNote n:channels[i]) {
-                if ((n.duration % 2) != 0) {
+                if ((n.duration % 2) != 0 || n.slideTicks > 0) {
                     return false;
                 }
             }

@@ -12,26 +12,31 @@ IF MUSIC_TYPE_TSV == 1
 ; sound variables:
 beginning_of_sound_variables_except_tempo:
 MUSIC_tempo_counter:                ds virtual 1
-MUSIC_instruments:                  ds virtual 3
-MUSIC_channel3_instrument_buffer:   ds virtual 1  ; this stores the instrument of channel 3, which is special, since SFX might overwrite it
-MUSIC_start_pointer:                ds virtual 2  
+MUSIC_ch_state:                     ds virtual 3 * MUSIC_CH_STRUCT_SIZE
+MUSIC_start_pointer:                ds virtual 2
 SFX_pointer:                        ds virtual 2
 MUSIC_pointer:                      ds virtual 2
-MUSIC_repeat_stack_ptr:             ds virtual 2  ; 15
-MUSIC_repeat_stack:                 ds virtual 4*3  ; 27
-MUSIC_instrument_envelope_ptr:      ds virtual 3*2  ; 33
+IF MUSIC_USE_REPEAT = 1
+MUSIC_repeat_stack_ptr:             ds virtual 2
+MUSIC_repeat_stack:                 ds virtual 4*3
+ENDIF
 SFX_priority:                       ds virtual 1  ; the SFX from the game have more priority than those triggered by music
-; MUSIC_transpose:                    ds virtual 1
-MUSIC_time_step_required:           ds virtual 1  ; 39
+MUSIC_time_step_required:           ds virtual 1
 load_new_song_request:              ds virtual 2
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-MUSIC_instrument_speed:             ds virtual 3
-MUSIC_instrument_speed_counter:     ds virtual 3
+IF MUSIC_USE_INLINE_DRUMS = 1
+IF MUSIC_INLINE_DRUMS_ANY_CH = 0
+INLINE_DRUM_PTR:                    ds virtual 2
+INLINE_SAVED_PER:                   ds virtual 2
+INLINE_SAVED_VOL:                   ds virtual 1
 ENDIF
-IF MUSIC_USE_SET_VOLUME = 1
-MUSIC_volumes:                      ds virtual 3
 ENDIF
+PSG_registers:                      ds virtual 14
 end_of_sound_variables:
+IF MUSIC_USE_HW_ENV = 1
+PSG_prev_registers:                 ds virtual 14
+ELSE
+PSG_prev_registers:                 ds virtual 13
+ENDIF
 ENDIF
 
 IF MUSIC_TYPE_WYZ == 1

@@ -1,27 +1,27 @@
 start_of_sound_code:
 
 ;-----------------------------------------------
-Instrument_profiles:
-{MUSIC_INSTRUMENT_PROFILES}
+; Instrument descriptor table, deduplicated envelope streams, and music_sfx_table:
+{MUSIC_INSTRUMENT_TABLES}
 
-; Note table with just the notes used in the game songs:
+; 2-byte aligned note table (required for fast inc l in portamento/arpeggio lookup):
+    ds (((($-1)/#0002)+1)*#0002-$)
 note_period_table:
 {NOTE_PERIOD_TABLE}
 
 
 ;-----------------------------------------------
-; starts playing a song 
-; arguments: 
-; - hl: song to play (if songs are compressed, this methods will decompress the
-;       song into the music_buffer).
+; Starts playing a song
+; arguments:
+; - hl: song to play (if songs are compressed, unpacks into music_buffer)
 ; - a: MUSIC_tempo
 play_song:
     ld (MUSIC_tempo), a
-IF {COMPRESS_SONGS} == 1
     push hl
         call StopPlayingMusic
     pop hl
 play_song_no_stop:
+IF {COMPRESS_SONGS} == 1
 IF PKT_IS_MULTIPAGE == 1
     PKT_SET_PAGE SONG_DATA_PAGE
 ENDIF
@@ -29,14 +29,15 @@ ENDIF
     call PAKET_UNPACK
     di
     ld hl, music_buffer
-ELSE:
-play_song_no_stop:
+ELSE
     di
 ENDIF
     ld (MUSIC_pointer), hl
     ld (MUSIC_start_pointer), hl
+IF MUSIC_USE_REPEAT = 1
     ld hl, MUSIC_repeat_stack
     ld (MUSIC_repeat_stack_ptr), hl
+ENDIF
     ld hl, 0
     ld (load_new_song_request), hl
     ei
@@ -44,30 +45,37 @@ ENDIF
 
 
 ;-----------------------------------------------
-sound_update_MUSIC_END:
 StopPlayingMusic:
     di
     ld hl, beginning_of_sound_variables_except_tempo
-    ld bc, (end_of_sound_variables - beginning_of_sound_variables_except_tempo) - 1
+    ld bc, end_of_sound_variables - beginning_of_sound_variables_except_tempo
     call clear_memory
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld a, 1
-    ld hl, MUSIC_instrument_speed
-    ld (hl), a
-    inc hl
-    ld (hl), a
-    inc hl
-    ld (hl), a
+    ld a, PSG_MIXER_TONE_ONLY_ALL
+    ld (PSG_registers + 7), a
+    ld a, #ff
+    ld hl, PSG_prev_registers
+IF MUSIC_USE_HW_ENV = 1
+    ld (PSG_registers + 13), a
+    ld bc, 14
+ELSE
+    ld bc, 13
 ENDIF
-    call clear_PSG_volume
+    call clear_memory_to_a
+    call flush_PSG_registers
     ei
     ret
 
 
 ;-----------------------------------------------
-; silences all 3 channels of the PSG
+; Silences all 3 channels of the PSG (shadow buffers + hardware)
 clear_PSG_volume:
     xor a
+    ld (PSG_registers + 8), a
+    ld (PSG_registers + 9), a
+    ld (PSG_registers + 10), a
+    ld (PSG_prev_registers + 8), a
+    ld (PSG_prev_registers + 9), a
+    ld (PSG_prev_registers + 10), a
     ld c, 8
     call WRTPSG_PKT
     ld c, 9
@@ -77,82 +85,119 @@ clear_PSG_volume:
 
 
 ;-----------------------------------------------
-; Music player update routine
-sound_update:  ; This routine should be called 50 / 60 times per sec
+; Flushes only changed PSG shadow registers R0..R12 (R0..R13 with HW env) via WRTPSG_PKT
+flush_PSG_registers:
+    ld hl, PSG_registers
+    ld de, PSG_prev_registers
+    ld c, 0
+flush_PSG_registers_loop:
+    ld a, (de)
+    cp (hl)
+    jr z, flush_PSG_registers_skip
+    ld a, (hl)
+    ld (de), a
+    push bc
+        call WRTPSG_PKT
+    pop bc
+flush_PSG_registers_skip:
+    inc hl
+    inc de
+    inc c
+    ld a, c
+IF MUSIC_USE_HW_ENV = 1
+    cp 14
+ELSE
+    cp 13
+ENDIF
+    jr nz, flush_PSG_registers_loop
+    ret
+
+
+;-----------------------------------------------
+; Music player update routine (called at 50 / 60 Hz from interrupt)
+; Preserves: AF, BC, DE, HL, IX, IY
+sound_update:
     push af
+    push bc
+    push de
+    push hl
         ld a, (MUSIC_current_song)
         or a
-        jr z, sound_update_no_music_no_pop_bc_de
+        jr z, sound_update_no_music
 IF {COMPRESS_SONGS} == 0 && PKT_IS_MULTIPAGE == 1
-        ; If songs are not compressed, we need to be on the song page to play them:
         PKT_SET_PAGE SONG_DATA_PAGE
 ENDIF
-        push de
-        push bc
-            call sound_update_handle_instruments
+IF MUSIC_USE_INLINE_DRUMS = 1
+        call restore_inline_drums
+ENDIF
+        call sound_update_handle_instruments
 
-            ld bc, (load_new_song_request)  ; if we wanted a new song loaded, and it has not happened, wait!
-            ld a, b
-            or c
-            jr nz, sound_update_internal_finished_post_pop
+        ld bc, (load_new_song_request)  ; wait if a new song load is pending
+        ld a, b
+        or c
+        jr nz, sound_update_music_advance_done
 
-            ld a, (MUSIC_tempo_counter)
-            or a
-            jr nz, sound_update_skip
-            push ix
-            push hl
-                ld ix, (MUSIC_repeat_stack_ptr)
-                ;  xor a  ; unnecessary, a must be 0 here
-                ld (MUSIC_time_step_required), a
-                ld hl, (MUSIC_pointer)
-                call sound_update_internal
-                ld (MUSIC_pointer), hl
-                ld (MUSIC_repeat_stack_ptr), ix
-sound_update_internal_finished:  ; when a "play_song" command is executed, we jump here
-            pop hl
-            pop ix
-sound_update_internal_finished_post_pop:
-            ld a, (MUSIC_tempo)
-            ld (MUSIC_tempo_counter), a
-            jr sound_update_music_done
+        ld a, (MUSIC_tempo_counter)
+        or a
+        jr nz, sound_update_skip
+        push ix
+            xor a
+            ld (MUSIC_time_step_required), a
+            ld hl, (MUSIC_pointer)
+            call sound_update_internal
+            ld (MUSIC_pointer), hl
+sound_update_internal_finished:  ; play_song / MUSIC_CMD_END jump here
+        pop ix
+sound_update_music_advance_done:
+        ld a, (MUSIC_tempo)
+        ld (MUSIC_tempo_counter), a
+        jr sound_update_music_post
 sound_update_skip:
-            dec a
-            ld (MUSIC_tempo_counter), a
-
-sound_update_music_done:
-        pop bc
-        pop de
-sound_update_no_music_no_pop_bc_de:
-        push bc
-            ld a, (SFX_priority)
-            or a
-            jr z, sound_update_no_SFX_pop_BC
-            push hl
-            push de
-                xor a
-                ld (MUSIC_time_step_required), a
+        dec a
+        ld (MUSIC_tempo_counter), a
+sound_update_music_post:
+IF MUSIC_USE_INLINE_DRUMS = 1
+        call update_inline_drums
+ENDIF
+IF {SFX_PLAYER_TO_USE} = 1
+        call flush_PSG_registers
+ENDIF
+sound_update_no_music:
+        ld a, (SFX_priority)
+        or a
+        jr z, sound_update_check_flush
+        xor a
+        ld (MUSIC_time_step_required), a
 IF PKT_IS_MULTIPAGE == 1
-                PKT_SET_PAGE SFX_DATA_PAGE
+        PKT_SET_PAGE SFX_DATA_PAGE
 ENDIF
 IF {SFX_PLAYER_TO_USE} = 0
-                ld hl,(SFX_pointer)
-                call sound_update_internal
-                ld (SFX_pointer),hl
+        ld hl, (SFX_pointer)
+        call sound_update_internal
+        ld (SFX_pointer), hl
+        call flush_PSG_registers
+        jr sound_update_done
 ELSE
-                call play_ayfx
+        call play_ayfx
+        jr sound_update_done
 ENDIF
-            pop de
-            pop hl
-
-sound_update_no_SFX_pop_BC:
-        pop bc
+sound_update_check_flush:
+IF {SFX_PLAYER_TO_USE} = 0
+        ld a, (MUSIC_current_song)
+        or a
+        call nz, flush_PSG_registers
+ENDIF
+sound_update_done:
+    pop hl
+    pop de
+    pop bc
     pop af
     ret
 
 
 ;-----------------------------------------------
 ; Starts playing an SFX
-; arguments: 
+; arguments:
 ; - a: SFX priority
 ; - hl: pointer to the SFX to play
 play_SFX_with_high_priority:
@@ -166,326 +211,759 @@ play_SFX_with_priority:
     ld (SFX_pointer), hl
     ld (SFX_priority), a
     xor a
-    ld (MUSIC_instruments + 2), a  ; reset the instrument in channel 3 to Square wave, so it does not interfere with the SFX
+    ld (MUSIC_ch_state + ({SFX_CHANNEL} * MUSIC_CH_STRUCT_SIZE) + CH_ACTIVE), a
     ret
 
 
 ;-----------------------------------------------
-; handle the different curves of the music instruments
-sound_update_handle_instruments:
-    ld a, (MUSIC_instruments)
-    or a  ; MUSIC_INSTRUMENT_SQUARE_WAVE
-    jr z, sound_update_handle_instruments_CH2
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld de, MUSIC_instrument_speed_counter
+; Unified envelope stream reader (#FF = hold, #FE <n> = loop back n bytes)
+; Input:  de = stream pointer
+; Output: carry = 1 if held (#FF); de unchanged
+;         carry = 0 if value read: a = value, de = next pointer
+; Preserves: b, c, ix
+read_env_stream:
     ld a, (de)
-    dec a
-    ld (de), a
-    jr nz, sound_update_handle_instruments_CH2  ; no need to change volume yet
-    ld a, (MUSIC_instrument_speed)
-    ld (de), a
-ENDIF
-    ld de, (MUSIC_instrument_envelope_ptr)
-    ld a, (de)
-    ; instrument looping:
-    or a
-    jp p, sound_update_handle_instruments_CH1_continue
-    ld c, a
-    ld b, #ff
-    ex de, hl
-        add hl, bc
-    ex de, hl
+    cp ENV_CMD_HOLD
+    scf
+    ret z
+IF _MUSIC_USE_ENV_LOOP = 1
+    cp ENV_CMD_LOOP
+    jr nz, read_env_stream_val
+    inc de
     ld a, (de)
     dec de
-sound_update_handle_instruments_CH1_continue:
+    neg
+    ld l, a
+    ld h, #ff
+    add hl, de
+    ex de, hl
+    ld a, (de)
+ENDIF
+read_env_stream_val:
     inc de
-    ld (MUSIC_instrument_envelope_ptr), de
-IF MUSIC_USE_SET_VOLUME = 1
-    ; a -= (MUSIC_volumes)
-    ex de, hl
-        ld hl, MUSIC_volumes
-        sub (hl)
-    ex de, hl
-    jr nc, sound_update_handle_instruments_CH1_continue2
-    xor a
-sound_update_handle_instruments_CH1_continue2:
-ENDIF
-    ld c, 8
-    call WRTPSG_PKT
-sound_update_handle_instruments_CH2:
-    ld a, (MUSIC_instruments + 1)
-    or a  ; MUSIC_INSTRUMENT_SQUARE_WAVE
-    jr z, sound_update_handle_instruments_CH3
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld de, MUSIC_instrument_speed_counter + 1
-    ld a, (de)
-    dec a
-    ld (de), a
-    jr nz, sound_update_handle_instruments_CH3  ; no need to change volume yet
-    ld a, (MUSIC_instrument_speed + 1)
-    ld (de), a
-ENDIF
-    ld de, (MUSIC_instrument_envelope_ptr + 2)
-    ld a, (de)
-    ; instrument looping:
     or a
-    jp p, sound_update_handle_instruments_CH2_continue
-    ld c, a
-    ld b, #ff
-    ex de, hl
-        add hl, bc
-    ex de, hl
-    ld a, (de)
-    dec de
-sound_update_handle_instruments_CH2_continue:
-    inc de
-    ld (MUSIC_instrument_envelope_ptr + 2),de
-    ld c, 9
-IF MUSIC_USE_SET_VOLUME = 1
-    ; a -= (MUSIC_volumes + 1)
-    ex de, hl
-        ld hl, MUSIC_volumes + 1
-        sub (hl)
-    ex de, hl
-    jr nc, sound_update_handle_instruments_CH2_continue2
-    xor a
-sound_update_handle_instruments_CH2_continue2:
+    ret
+
+
+IF _MUSIC_USE_ADD_SIGNED = 1
+;-----------------------------------------------
+; Helper: hl = clamp(hl + sign_extend(a), 1, 4095)
+; Preserves: b, c, ix
+add_signed_a_to_hl:
+    ld e, a
+    add a, a
+    sbc a, a
+    ld d, a
+    add hl, de
+    bit 7, h
+    jr nz, add_signed_a_to_hl_min
+    ld a, h
+    or l
+    jr z, add_signed_a_to_hl_min
+    ld a, h
+    cp #10
+    ret c
+    ld hl, #0fff
+    ret
+add_signed_a_to_hl_min:
+    ld hl, 1
+    ret
 ENDIF
-    call WRTPSG_PKT
-sound_update_handle_instruments_CH3:
+
+
+IF _MUSIC_USE_DIV16 = 1
+;-----------------------------------------------
+; Unsigned 16-bit / 8-bit division: hl = hl / c (1 <= c <= 128)
+; Clobbers: af, b
+div_hl16_by_c:
+    xor a
+    ld b, 16
+div_hl16_by_c_loop:
+    add hl, hl
+    rla
+    cp c
+    jr c, div_hl16_by_c_skip
+    sub c
+    inc l
+div_hl16_by_c_skip:
+    djnz div_hl16_by_c_loop
+    ret
+ENDIF
+
+
+IF MUSIC_USE_GLIDE = 1
+;-----------------------------------------------
+; Exponential period glide for channel IX:
+; Input/Output: hl = 12-bit period (1..4095); preserves b, ix
+apply_glide_ch:
+    ld a, (ix + CH_GLIDE_DIV)
+    cp 2
+    jr c, apply_glide_store
+    ld c, a
+    ld e, (ix + CH_LAST_PERIOD_L)
+    ld d, (ix + CH_LAST_PERIOD_H)
+    ld a, d
+    or e
+    jr z, apply_glide_store
+    push bc
+    push hl
+        ex de, hl
+        or a
+        sbc hl, de
+        jr z, apply_glide_same
+        jr nc, apply_glide_pos
+        xor a
+        sub l
+        ld l, a
+        ld a, 0
+        sbc a, h
+        ld h, a
+        call div_hl16_by_c
+        ex de, hl
+    pop hl
+        or a
+        sbc hl, de
+    pop bc
+    jr apply_glide_store
+apply_glide_pos:
+        call div_hl16_by_c
+    pop de
+        add hl, de
+    pop bc
+    jr apply_glide_store
+apply_glide_same:
+    pop hl
+    pop bc
+apply_glide_store:
+    ld (ix + CH_LAST_PERIOD_L), l
+    ld (ix + CH_LAST_PERIOD_H), h
+    ret
+ENDIF
+
+
+IF MUSIC_USE_PORTAMENTO = 1
+;-----------------------------------------------
+; Geometric note-space portamento (8.8 fixed point):
+; Input: a = duration ticks (1..127), e = target note index (0..127), ix = channel struct
+; Preserves: b, ix
+init_portamento_slide:
+    ld (ix + CH_SLIDE_REM), a
+    ld (ix + CH_SLIDE_TGT), e
+    ld c, a
+    ld h, e
+    ld l, 0
+    ld e, (ix + CH_SLIDE_POS_L)
+    ld d, (ix + CH_SLIDE_POS_H)
+    or a
+    sbc hl, de
+    jr z, init_porta_store_step
+    push bc
+        jr nc, init_porta_pos
+        xor a
+        sub l
+        ld l, a
+        ld a, 0
+        sbc a, h
+        ld h, a
+        ld a, c
+        srl a
+        ADD_HL_A
+        call div_hl16_by_c
+        xor a
+        sub l
+        ld l, a
+        ld a, 0
+        sbc a, h
+        ld h, a
+        jr init_porta_pop
+init_porta_pos:
+        ld a, c
+        srl a
+        ADD_HL_A
+        call div_hl16_by_c
+init_porta_pop:
+    pop bc
+init_porta_store_step:
+    ld (ix + CH_SLIDE_STEP_L), l
+    ld (ix + CH_SLIDE_STEP_H), h
+    ret
+
+; Advance portamento by 1 tick for channel IX -> hl = interpolated 12-bit base period
+; Preserves: b, c, ix
+step_portamento_ch:
+    dec (ix + CH_SLIDE_REM)
+    jr z, step_porta_finish
+    ld l, (ix + CH_SLIDE_POS_L)
+    ld h, (ix + CH_SLIDE_POS_H)
+    ld e, (ix + CH_SLIDE_STEP_L)
+    ld d, (ix + CH_SLIDE_STEP_H)
+    add hl, de
+    ld (ix + CH_SLIDE_POS_L), l
+    ld (ix + CH_SLIDE_POS_H), h
+    jr lookup_frac_period
+step_porta_finish:
+    ld h, (ix + CH_SLIDE_TGT)
+    ld l, 0
+    ld (ix + CH_SLIDE_POS_L), l
+    ld (ix + CH_SLIDE_POS_H), h
+lookup_frac_period:
+    push bc
+        ld a, h
+        add a, a
+        ld c, l
+        ld hl, note_period_table
+        ADD_HL_A
+        ld d, (hl)
+        inc l                       ; note_period_table is 2-aligned
+        ld e, (hl)
+        ld a, c
+        or a
+        jr z, lookup_frac_exact
+        inc hl
+        inc hl
+        ld a, e
+        sub (hl)
+        push de
+            ld h, a
+            ld l, 0
+            ld d, 0
+            ld e, c
+            ld b, 8
+lookup_frac_mul_loop:
+            add hl, hl
+            jr nc, lookup_frac_mul_skip
+            add hl, de
+lookup_frac_mul_skip:
+            djnz lookup_frac_mul_loop
+            ld e, h
+            ld d, 0
+        pop hl
+        or a
+        sbc hl, de
+    pop bc
+    ret
+lookup_frac_exact:
+        ex de, hl
+    pop bc
+    ret
+ENDIF
+
+
+IF _MUSIC_USE_CH_MIXER_TABLES = 1
+ch_mixer_clear_mask:        db #f6, #ed, #db
+ch_mixer_tone_bit:          db #01, #02, #04
+ch_mixer_noise_bit:         db #08, #10, #20
+ENDIF
+
+
+IF MUSIC_USE_MIXER_ENV = 1
+;-----------------------------------------------
+; Apply encoded mixer byte (a) to channel b (0..2) in PSG_registers[7] (and R6 if noise ON)
+; Preserves: b, c, ix
+apply_mixer_step_ch:
+IF _MUSIC_USE_MIXER_CUR = 1
+    ld (ix + CH_MIXER_CUR), a
+ENDIF
+    ld e, a
+    ld hl, ch_mixer_clear_mask
+    ld a, b
+    ADD_HL_A
+    ld a, (PSG_registers + 7)
+    and (hl)
+    ld d, a
+    bit 5, e
+    jr nz, apply_mixer_tone_on
+    ld hl, ch_mixer_tone_bit
+    ld a, b
+    ADD_HL_A
+    ld a, d
+    or (hl)
+    ld d, a
+apply_mixer_tone_on:
+    bit 6, e
+    jr nz, apply_mixer_noise_on
+    ld hl, ch_mixer_noise_bit
+    ld a, b
+    ADD_HL_A
+    ld a, d
+    or (hl)
+    ld d, a
+    jr apply_mixer_store_r7
+apply_mixer_noise_on:
     ld a, (SFX_priority)
     or a
-    ret nz  ; if there is an SFX playing, then do not update the instruments in channel 3!
-    ld a, (MUSIC_instruments + 2)
-    or a  ; MUSIC_INSTRUMENT_SQUARE_WAVE 
+    jr nz, apply_mixer_store_r7
+    ld a, e
+    and #1f
+    ld (PSG_registers + 6), a
+apply_mixer_store_r7:
+    ld a, d
+    or PSG_MIXER_IO_MASK
+    ld (PSG_registers + 7), a
+    ret
+ENDIF
+
+
+IF MUSIC_USE_HW_ENV = 1
+;-----------------------------------------------
+; Update AY hardware envelope (R11, R12, R13, R8..R10 bit 4) for channel b (0..2)
+; Preserves: b, ix
+update_hw_env_ch:
+    ld a, (ix + CH_HW_ENV_SHAPE)
+    cp ENV_SHAPE_NONE
     ret z
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld de, MUSIC_instrument_speed_counter + 2
-    ld a, (de)
-    dec a
-    ld (de), a
-    ret nz
-    ld a, (MUSIC_instrument_speed + 2)
-    ld (de), a
+IF MUSIC_USE_MIXER_ENV = 1
+    bit 7, (ix + CH_MIXER_CUR)
+    jr nz, update_hw_env_ch_active
+    ld hl, PSG_registers + 8
+    ld a, b
+    ADD_HL_A
+    ld a, (ix + CH_LAST_VOL)
+    ld (hl), a
+    ret
+update_hw_env_ch_active:
 ENDIF
-    ld de, (MUSIC_instrument_envelope_ptr + 4)
-    ld a, (de)
-    ; instrument looping:
+    ld hl, PSG_registers + 8
+    ld a, b
+    ADD_HL_A
+    ld (hl), PSG_VOL_HW_ENV_BIT
+    ld hl, PSG_registers
+    ld a, b
+    add a, a
+    ADD_HL_A
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    ex de, hl
+    push bc
+        ld c, (ix + CH_HW_ENV_DIV)
+        ld a, c
+        srl a
+        ADD_HL_A
+        call div_hl16_by_c
+IF MUSIC_USE_HW_ENV_OFFSET = 1
+        ld a, (ix + CH_HW_ENV_OFF_CUR)
+        call add_signed_a_to_hl
+ELSE
+        ld a, h
+        or l
+        jr nz, update_hw_env_ch_nz
+        inc l
+update_hw_env_ch_nz:
+ENDIF
+        ld (PSG_registers + 11), hl
+        ld a, (ix + CH_HW_ENV_SHAPE)
+        ld (PSG_registers + 13), a
+    pop bc
+    ret
+ENDIF
+
+
+;-----------------------------------------------
+; Helper: hl += a * MUSIC_CH_STRUCT_SIZE (a = 0..2)
+; Preserves: b, c, d, e
+add_hl_ch_stride:
     or a
-    jp p, sound_update_handle_instruments_CH3_continue
-    ld c, a
-    ld b, #ff
-    ex de, hl
+    ret z
+    push bc
+        ld bc, MUSIC_CH_STRUCT_SIZE
+add_hl_ch_stride_loop:
         add hl, bc
-    ex de, hl
-    ld a, (de)
-    dec de
-sound_update_handle_instruments_CH3_continue:
-    inc de
-    ld (MUSIC_instrument_envelope_ptr + 4),de
-IF MUSIC_USE_SET_VOLUME = 1
-    ; a -= (MUSIC_volumes + 2)
-    ex de, hl
-        ld hl, MUSIC_volumes + 2
-        sub (hl)
-    ex de, hl
-    jr nc, sound_update_handle_instruments_CH3_continue2
-    xor a
-sound_update_handle_instruments_CH3_continue2:
+        dec a
+        jr nz, add_hl_ch_stride_loop
+    pop bc
+    ret
+
+
+;-----------------------------------------------
+; Per-channel instrument updater (channels 0..2 into PSG_registers)
+sound_update_handle_instruments:
+    push ix
+        ld ix, MUSIC_ch_state
+        ld b, 0
+sound_update_handle_ch_loop:
+        ld a, b
+        cp {SFX_CHANNEL}
+        jr nz, sound_update_handle_ch_check_active
+        ld a, (SFX_priority)
+        or a
+        jp nz, sound_update_handle_ch_next
+sound_update_handle_ch_check_active:
+        ld a, (ix + CH_ACTIVE)
+        or a
+        jp z, sound_update_handle_ch_next
+        push bc
+IF _MUSIC_USE_PERIOD_DIRTY = 1
+            ld c, 0
 ENDIF
-    ld c, 10
-    jp WRTPSG_PKT
+IF MUSIC_USE_PORTAMENTO = 1
+            ld a, (ix + CH_SLIDE_REM)
+            or a
+            jr z, sound_update_handle_ch_no_porta
+            call step_portamento_ch
+            ld (ix + CH_BASE_PERIOD_L), l
+            ld (ix + CH_BASE_PERIOD_H), h
+            inc c
+sound_update_handle_ch_no_porta:
+ENDIF
+IF MUSIC_USE_ARPEGGIOS = 1
+            ld d, (ix + CH_ARP_PTR_H)
+            ld a, d
+            or a
+            jr z, sound_update_handle_ch_no_arp
+IF MUSIC_USE_ARP_SPEED = 1
+            ld a, (ix + CH_ARP_CNT)
+            or a
+            jr z, sound_update_handle_ch_arp_go
+            dec a
+            ld (ix + CH_ARP_CNT), a
+            jr sound_update_handle_ch_no_arp
+sound_update_handle_ch_arp_go:
+            ld a, (ix + CH_ARP_SPEED)
+            ld (ix + CH_ARP_CNT), a
+ENDIF
+            ld e, (ix + CH_ARP_PTR_L)
+            call read_env_stream
+            jr c, sound_update_handle_ch_no_arp
+            ld (ix + CH_ARP_PTR_L), e
+            ld (ix + CH_ARP_PTR_H), d
+            add a, (ix + CH_BASE_NOTE)
+            ld hl, note_period_table
+            ADD_HL_A
+            ld d, (hl)
+            inc l
+            ld e, (hl)
+IF _MUSIC_USE_BASE_PERIOD = 1
+            ld (ix + CH_BASE_PERIOD_L), e
+            ld (ix + CH_BASE_PERIOD_H), d
+            inc c
+ELSE
+            ld hl, PSG_registers
+            ld a, b
+            add a, a
+            ADD_HL_A
+            ld (hl), e
+            inc hl
+            ld (hl), d
+ENDIF
+sound_update_handle_ch_no_arp:
+ENDIF
+IF MUSIC_USE_PITCH_ENV = 1
+            ld d, (ix + CH_PITCH_PTR_H)
+            ld a, d
+            or a
+            jr z, sound_update_handle_ch_no_pitch
+            ld e, (ix + CH_PITCH_PTR_L)
+            call read_env_stream
+            jr c, sound_update_handle_ch_no_pitch
+            ld (ix + CH_PITCH_PTR_L), e
+            ld (ix + CH_PITCH_PTR_H), d
+            xor PITCH_OFFSET_BIAS
+IF _MUSIC_USE_PITCH_CACHE = 1
+            ld (ix + CH_PITCH_OFF), a
+            inc c
+sound_update_handle_ch_no_pitch:
+ENDIF
+ENDIF
+IF _MUSIC_USE_BASE_PERIOD = 1
+IF _MUSIC_USE_PERIOD_DIRTY = 1
+            ld a, c
+            or a
+            jr nz, sound_update_handle_ch_apply_period
+IF MUSIC_USE_GLIDE = 1
+            ld a, (ix + CH_GLIDE_DIV)
+            cp 2
+            jr c, sound_update_handle_ch_done_period
+ELSE
+            jr sound_update_handle_ch_done_period
+ENDIF
+sound_update_handle_ch_apply_period:
+ENDIF
+            ld l, (ix + CH_BASE_PERIOD_L)
+            ld h, (ix + CH_BASE_PERIOD_H)
+IF MUSIC_USE_PITCH_ENV = 1
+IF _MUSIC_USE_PITCH_CACHE = 1
+            ld a, (ix + CH_PITCH_OFF)
+ENDIF
+            call add_signed_a_to_hl
+ENDIF
+IF MUSIC_USE_GLIDE = 1
+            call apply_glide_ch
+ENDIF
+            ex de, hl
+            ld hl, PSG_registers
+            ld a, b
+            add a, a
+            ADD_HL_A
+            ld (hl), e
+            inc hl
+            ld (hl), d
+IF _MUSIC_USE_PERIOD_DIRTY = 1
+sound_update_handle_ch_done_period:
+ELSE
+sound_update_handle_ch_no_pitch:
+ENDIF
+ENDIF
+IF MUSIC_USE_MIXER_ENV = 1
+            ld d, (ix + CH_MIXER_PTR_H)
+            ld a, d
+            or a
+            jr z, sound_update_handle_ch_done_mixer
+            ld e, (ix + CH_MIXER_PTR_L)
+            call read_env_stream
+            jr c, sound_update_handle_ch_done_mixer
+            ld (ix + CH_MIXER_PTR_L), e
+            ld (ix + CH_MIXER_PTR_H), d
+            call apply_mixer_step_ch
+sound_update_handle_ch_done_mixer:
+ENDIF
+IF MUSIC_USE_VOL_SPEED = 1
+            ld a, (ix + CH_VOL_CNT)
+            or a
+            jr z, sound_update_handle_ch_vol_go
+            dec a
+            ld (ix + CH_VOL_CNT), a
+            jr sound_update_handle_ch_done_vol
+sound_update_handle_ch_vol_go:
+            ld a, (ix + CH_VOL_SPEED)
+            ld (ix + CH_VOL_CNT), a
+ENDIF
+            ld e, (ix + CH_ENV_PTR_L)
+            ld d, (ix + CH_ENV_PTR_H)
+            call read_env_stream
+            jr c, sound_update_handle_ch_done_vol
+            ld (ix + CH_ENV_PTR_L), e
+            ld (ix + CH_ENV_PTR_H), d
+IF MUSIC_USE_SET_VOLUME = 1
+            sub (ix + CH_VOLUME)
+            jr nc, sound_update_handle_ch_vol_ok
+            xor a
+sound_update_handle_ch_vol_ok:
+ENDIF
+IF MUSIC_USE_HW_ENV = 1
+            ld (ix + CH_LAST_VOL), a
+ENDIF
+            ld hl, PSG_registers + 8
+            ld e, a
+            ld a, b
+            ADD_HL_A
+            ld (hl), e
+sound_update_handle_ch_done_vol:
+IF MUSIC_USE_HW_ENV = 1
+IF MUSIC_USE_HW_ENV_OFFSET = 1
+            ld d, (ix + CH_HW_ENV_OFF_PTR_H)
+            ld a, d
+            or a
+            jr z, sound_update_handle_ch_no_hwoff
+            ld e, (ix + CH_HW_ENV_OFF_PTR_L)
+            call read_env_stream
+            jr c, sound_update_handle_ch_no_hwoff
+            ld (ix + CH_HW_ENV_OFF_PTR_L), e
+            ld (ix + CH_HW_ENV_OFF_PTR_H), d
+            xor PITCH_OFFSET_BIAS
+            ld (ix + CH_HW_ENV_OFF_CUR), a
+sound_update_handle_ch_no_hwoff:
+ENDIF
+            call update_hw_env_ch
+ENDIF
+        pop bc
+sound_update_handle_ch_next:
+        ld de, MUSIC_CH_STRUCT_SIZE
+        add ix, de
+        inc b
+        ld a, b
+        cp 3
+        jp nz, sound_update_handle_ch_loop
+    pop ix
+    ret
 
 
+;-----------------------------------------------
+; Bytecode command jump table (matches sound-constants-autogenerated.asm IDs 1..N):
+music_cmd_table:
+    dw sound_update_SET_INSTRUMENT          ; 1
+    dw sound_update_PLAY_INSTRUMENT_CH1     ; 2
+    dw sound_update_PLAY_INSTRUMENT_CH2     ; 3
+    dw sound_update_PLAY_INSTRUMENT_CH3     ; 4
+    dw sound_update_GOTO                    ; 5
+IF MUSIC_USE_REPEAT = 1
+    dw sound_update_REPEAT                  ; 6
+    dw sound_update_END_REPEAT              ; 7
+ELSE
+    dw sound_update_internal_loop
+    dw sound_update_internal_loop
+ENDIF
+    dw sound_update_MUSIC_END               ; 8
+    dw sound_update_SFX_END                 ; 9
+IF MUSIC_USE_PLAY_SONG = 1
+    dw sound_update_play_song               ; 10
+ELSE
+    dw sound_update_internal_loop
+ENDIF
+IF MUSIC_USE_SET_VOLUME = 1
+    dw sound_update_set_volume1
+    dw sound_update_set_volume2
+    dw sound_update_set_volume3
+ENDIF
+IF MUSIC_USE_SFX = 1
+    dw sound_update_PLAY_SFX
+ENDIF
+IF MUSIC_USE_INLINE_DRUMS = 1
+    dw sound_update_PLAY_INLINE_DRUM
+ENDIF
+IF MUSIC_USE_PORTAMENTO = 1
+    dw sound_update_SLIDE
+ENDIF
+
+
+;-----------------------------------------------
+; Bytecode interpreter loop:
 sound_update_WRTPSG:
-    and #0f ; clear all the flags that the command might have
-    ld c, a
+    and #0f
+    ld e, (hl)
+    inc hl
+    cp 7
+    jr nz, sound_update_WRTPSG_not_r7
+    ld a, e
+    and #3f
+    or PSG_MIXER_IO_MASK
+    ld (PSG_registers + 7), a
+    jr sound_update_internal_loop
+sound_update_WRTPSG_not_r7:
+    cp 8
+    jr c, sound_update_WRTPSG_store
+    cp 11
+    jr nc, sound_update_WRTPSG_store
+    ld d, a
+    ld a, e
+    or a
+    ld a, d
+    jr nz, sound_update_WRTPSG_store
+    push hl
+        sub 8
+        ld hl, MUSIC_ch_state + CH_ACTIVE
+        call add_hl_ch_stride
+        ld (hl), 0
+    pop hl
+    ld a, d
+sound_update_WRTPSG_store:
+    push hl
+        ld hl, PSG_registers
+        ADD_HL_A
+        ld (hl), e
+    pop hl
+
+sound_update_internal_loop:
+    ld a, (MUSIC_time_step_required)
+    or a
+    ret nz
+sound_update_internal:
     ld a, (hl)
     inc hl
-    call WRTPSG_PKT  ; send command to PSG
-    jr sound_update_internal_loop     
-
-
-sound_update_SET_INSTRUMENT:
-    ld d, (hl)  ; instrument
+    bit 6, a
+    jr z, sound_update_internal_no_time_step
+    ld (MUSIC_time_step_required), a
+sound_update_internal_no_time_step:
+    or a
+    jp p, sound_update_WRTPSG
+    and #3f
+    ret z                               ; 0 = MUSIC_CMD_SKIP
+    add a, a
+    ld de, music_cmd_table - 2
+    ADD_DE_A
+    ex de, hl
+    ld c, (hl)
     inc hl
-    ld a, (hl)  ; channel
+    ld b, (hl)
+    ex de, hl
+    push bc
+    ret
+
+
+;-----------------------------------------------
+; Command handlers:
+sound_update_SET_INSTRUMENT:
+    ld d, (hl)
+    inc hl
+    ld a, (hl)
     inc hl
     push hl
-        cp 2
-        jr nz, sound_update_SET_INSTRUMENT_not_third_channel
-        ld hl, MUSIC_channel3_instrument_buffer
-        ld (hl), d
-sound_update_SET_INSTRUMENT_not_third_channel:
-        ld hl, MUSIC_instruments
-        ADD_HL_A
+        ld hl, MUSIC_ch_state + CH_INSTRUMENT
+        call add_hl_ch_stride
         ld (hl), d
     pop hl
-    jr sound_update_internal_loop
+    jp sound_update_internal_loop
 
 
 sound_update_GOTO:
     ld e, (hl)
     inc hl
     ld d, (hl)
-    ld hl,(MUSIC_start_pointer)
+    ld hl, (MUSIC_start_pointer)
     add hl, de
-    ; clear PSG volumes of channels 1 and 2, to prevent lingering sounds:
-    xor a
-    ld c, 8
-    call WRTPSG_PKT
-    ld c, 9
-    call WRTPSG_PKT
-    ld (MUSIC_instruments), a
-    ld (MUSIC_instruments + 1), a
-    jr sound_update_internal_loop
+    jp sound_update_internal_loop
 
 
+IF MUSIC_USE_REPEAT = 1
 sound_update_REPEAT:
     ld a, (hl)
     inc hl
-    ld (ix), a
-    ld (ix+1), l
-    ld (ix+2), h
-    inc ix
-    inc ix
-    inc ix
-    jr sound_update_internal_loop
+    push de
+        ex de, hl
+        ld hl, (MUSIC_repeat_stack_ptr)
+        ld (hl), a
+        inc hl
+        ld (hl), e
+        inc hl
+        ld (hl), d
+        inc hl
+        ld (MUSIC_repeat_stack_ptr), hl
+        ex de, hl
+    pop de
+    jp sound_update_internal_loop
 
 
 sound_update_END_REPEAT:
-    ;; decrease the top value of the repeat stack
-    ;; if it is 0, pop
-    ;; if it is not 0, goto the repeat point
-    ld a, (ix-3)
-    dec a
-    jr z, sound_update_END_REPEAT_POP
-    ld (ix-3), a
-    ld l, (ix-2)
-    ld h, (ix-1)
-    jr sound_update_internal_loop
+    push ix
+        ld ix, (MUSIC_repeat_stack_ptr)
+        ld a, (ix - 3)
+        dec a
+        jr z, sound_update_END_REPEAT_POP
+        ld (ix - 3), a
+        ld l, (ix - 2)
+        ld h, (ix - 1)
+    pop ix
+    jp sound_update_internal_loop
 sound_update_END_REPEAT_POP:
-    dec ix
-    dec ix
-    dec ix
-    jr sound_update_internal_loop
-
-
-sound_update_command_time_step:
-    push af
-    ld a, 1
-    ld (MUSIC_time_step_required), a
-    pop af
-    ret
-
-
-sound_update_internal_loop:
-    ; check if there is a time step required on the last command
-    ld a, (MUSIC_time_step_required)
-    or a
-    ret nz
-sound_update_internal:
-    ld a, (hl)
-    inc hl 
-    ; check if it's a special command:
-    bit 6, a
-    call nz, sound_update_command_time_step
-    bit 7, a
-    jp z, sound_update_WRTPSG
-    and #3f ; clear all the flags the command might have
-    ret z   ; MUSIC_CMD_SKIP command
-    dec a   ; MUSIC_CMD_SET_INSTRUMENT
-    jr z, sound_update_SET_INSTRUMENT
-    dec a   ; MUSIC_CMD_PLAY_INSTRUMENT_CH1
-    jp z, sound_update_PLAY_INSTRUMENT_CH1
-    dec a   ; MUSIC_CMD_PLAY_INSTRUMENT_CH2
-    jp z, sound_update_PLAY_INSTRUMENT_CH2
-    dec a   ; MUSIC_CMD_PLAY_INSTRUMENT_CH3
-    jp z, sound_update_PLAY_INSTRUMENT_CH3
-    dec a   ; MUSIC_CMD_GOTO
-    jr z, sound_update_GOTO
-    dec a   ; MUSIC_CMD_REPEAT
-    jr z, sound_update_REPEAT
-    dec a   ; MUSIC_CMD_END_REPEAT
-    jr z, sound_update_END_REPEAT
-    dec a  ; MUSIC_CMD_END
-    jp z, sound_update_MUSIC_END       ;; if the SFX sound is over, we are done
-    dec a  ; SFX_CMD_END
-    jr z, sound_update_SFX_END       ;; if the SFX sound is over, we are done
-    dec a  ; SFX_CMD_PLAY_SONG
-    jp z, sound_update_play_song
-;    dec a   ; MUSIC_CMD_TRANSPOSE_UP
-;    jr z, sound_update_TRANSPOSE_UP
-;    dec a   ; MUSIC_CMD_CLEAR_TRANSPOSE
-;    jr z, sound_update_CLEAR_TRANSPOSE
-IF {MUSIC_USE_INSTRUMENT_SPEED} = 1
-    dec a  ; MUSIC_CMD_INSTRUMENT_SPEED1
-    jr z, sound_update_set_instrument_speed1
-    dec a  ; MUSIC_CMD_INSTRUMENT_SPEED2
-    jr z, sound_update_set_instrument_speed2
-    dec a  ; MUSIC_CMD_INSTRUMENT_SPEED3
-    jr z, sound_update_set_instrument_speed3
+        dec ix
+        dec ix
+        dec ix
+        ld (MUSIC_repeat_stack_ptr), ix
+    pop ix
+    jp sound_update_internal_loop
 ENDIF
-IF {MUSIC_USE_SET_VOLUME} = 1
-    dec a  ; MUSIC_CMD_SET_VOLUME1
-    jr z, sound_update_set_volume1
-    dec a  ; MUSIC_CMD_SET_VOLUME2
-    jr z, sound_update_set_volume2
-    dec a  ; MUSIC_CMD_SET_VOLUME3
-    jr z, sound_update_set_volume3
-ENDIF
-{MUSIC_SFX_COMMAND_JUMPS}
+
+
+sound_update_MUSIC_END:
+    xor a
+    ld (MUSIC_current_song), a
+    call StopPlayingMusic
+    pop af                              ; discard return address from call sound_update_internal
+    jp sound_update_internal_finished
 
 
 sound_update_SFX_END:
     xor a
     ld (SFX_priority), a
-    ld c, 7
-    ld a, #38  ; SFX should reset all channels to tone
-    jp WRTPSG_PKT
-
-    {MUSIC_SFX_COMMANDS}
-
-IF {MUSIC_USE_INSTRUMENT_SPEED} = 1
-sound_update_set_instrument_speed1:
-    ld a, (hl)  ; new speed
-    ld (MUSIC_instrument_speed), a
-    inc hl
-    jp sound_update_internal_loop
-sound_update_set_instrument_speed2:
-    ld a, (hl)  ; new speed
-    ld (MUSIC_instrument_speed + 1), a
-    inc hl
-    jp sound_update_internal_loop
-sound_update_set_instrument_speed3:
-    ld a, (hl)  ; new speed
-    ld (MUSIC_instrument_speed + 2), a
-    inc hl
-    jp sound_update_internal_loop
-ENDIF
-
-IF {MUSIC_USE_SET_VOLUME} = 1
-sound_update_set_volume1:
-    ld a, (hl)  ; new volume
-    ld (MUSIC_volumes), a
-    inc hl
-    jp sound_update_internal_loop
-sound_update_set_volume2:
-    ld a, (hl)  ; new volume
-    ld (MUSIC_volumes + 1), a
-    inc hl
-    jp sound_update_internal_loop
-sound_update_set_volume3:
-    ld a, (hl)  ; new volume
-    ld (MUSIC_volumes + 2), a
-    inc hl
-    jp sound_update_internal_loop
-ENDIF
+    ld a, (PSG_registers + 7)
+    and #db
+    or #20
+    ld (PSG_registers + 7), a
+    ret
 
 
+IF MUSIC_USE_PLAY_SONG = 1
 sound_update_play_song:
-    ; mark that we want to load a new song (and we expect it to be loaded
-    ; before sound update is called again):
     ld a, (hl)
     inc hl
     or a
@@ -503,106 +981,739 @@ ENDIF
     inc hl
     ld d, (hl)
     ld (load_new_song_request), de
-    pop af  ; simulate "ret"
+    pop af                              ; discard return address from call sound_update_internal
     jp sound_update_internal_finished
-
-
-; sound_update_TRANSPOSE_UP:
-;     ld a, (MUSIC_transpose)
-;     inc a
-; sound_update_TRANSPOSE_UP_entry:
-;     ld (MUSIC_transpose), a
-;     jp sound_update_internal_loop
-
-
-; sound_update_CLEAR_TRANSPOSE:
-;     xor a
-;     jr sound_update_TRANSPOSE_UP_entry
-
-
-sound_update_PLAY_INSTRUMENT_CH1:
-    ld c, 1
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld de, MUSIC_instrument_speed
 ENDIF
-    jr sound_update_PLAY_INSTRUMENT
-sound_update_PLAY_INSTRUMENT_CH2:
-    ld c, 3
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld de, MUSIC_instrument_speed + 1
+
+
+IF MUSIC_USE_SET_VOLUME = 1
+sound_update_set_volume1:
+    ld a, (hl)
+    ld (MUSIC_ch_state + CH_VOLUME), a
+    inc hl
+    jp sound_update_internal_loop
+sound_update_set_volume2:
+    ld a, (hl)
+    ld (MUSIC_ch_state + MUSIC_CH_STRUCT_SIZE + CH_VOLUME), a
+    inc hl
+    jp sound_update_internal_loop
+sound_update_set_volume3:
+    ld a, (hl)
+    ld (MUSIC_ch_state + 2 * MUSIC_CH_STRUCT_SIZE + CH_VOLUME), a
+    inc hl
+    jp sound_update_internal_loop
 ENDIF
-    jr sound_update_PLAY_INSTRUMENT
-sound_update_PLAY_INSTRUMENT_CH3:
-    ld a, (SFX_priority)
-    cp SFX_PRIORITY_LOW
-    jp p, sound_update_PLAY_INSTRUMENT_IGNORE
-    ld a, (MUSIC_channel3_instrument_buffer)
-    ld (MUSIC_instruments + 2), a
-    ld c, 5
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld de, MUSIC_instrument_speed + 2
-ENDIF
-sound_update_PLAY_INSTRUMENT:
-IF MUSIC_USE_INSTRUMENT_SPEED = 1
-    ld a, (de)  ; copy from 'MUSIC_instrument_speed' to 'MUSIC_instrument_speed_counter'
-    inc de
-    inc de
-    inc de
-    ld (de), a
-ENDIF
-    ld b, 0  ; for later use
-    ld a, (hl)  ; note to play
+
+
+IF MUSIC_USE_SFX = 1
+sound_update_PLAY_SFX:
+    ld e, (hl)
+    inc hl
     push hl
-        ; ld hl,MUSIC_transpose
-        ; add a, (hl)
-        push bc
-            ld hl, note_period_table
-            ld c, a
-            add hl, bc
-            add hl, bc
-        pop bc
-        ld a, (hl)  ; MSB of the period    
+        ld hl, music_sfx_table
+        ld a, e
+        ADD_HL_A
+        ld e, (hl)
         inc hl
-        push bc
-            call WRTPSG_PKT
-        pop bc
-        ld a, (hl)  ; LSB of the period    
-        dec c
-        push bc
-            call WRTPSG_PKT
-        pop bc
+        ld d, (hl)
+        ex de, hl
+        ld a, SFX_PRIORITY_MUSIC
+        call play_SFX_with_priority
+    pop hl
+    jp sound_update_internal_loop
+ENDIF
 
-        ld hl, MUSIC_instruments
-        ld a, c  ; here  c == 0, 2 or 4 depending on which channel we are playing
-        srl a  ; divide by 2
-        ADD_HL_A  ; HL = MUSIC_instruments + channel
-        ld a, (hl)  ; we get the instrument
-        ld de, Instrument_profiles
-        ADD_DE_A  ; we calculate pointer to the instrument envelope
-        ld hl, MUSIC_instrument_envelope_ptr
-        add hl, bc  ; b should still be 0 here, so, we are just adding c
+
+IF MUSIC_USE_PORTAMENTO = 1
+sound_update_SLIDE:
+    ld a, (hl)
+    inc hl
+    ld d, (hl)
+    inc hl
+    push hl
+        ld hl, MUSIC_ch_state + CH_PENDING_SLIDE
+        call add_hl_ch_stride
+        ld (hl), d
+    pop hl
+    jp sound_update_internal_loop
+ENDIF
+
+
+IF MUSIC_USE_INLINE_DRUMS = 1
+IF MUSIC_INLINE_DRUMS_ANY_CH = 0
+; Layout A: Inline drums on Channel 3 only (5 bytes RAM)
+sound_update_PLAY_INLINE_DRUM:
+    ld e, (hl)
+    inc hl
+    ld a, (SFX_priority)
+    or a
+    jp nz, sound_update_internal_loop
+    push hl
+        ld hl, music_sfx_table
+        ld a, e
+        ADD_HL_A
+        ld e, (hl)
+        inc hl
+        ld d, (hl)
+        ld (INLINE_DRUM_PTR), de
+    pop hl
+    jp sound_update_internal_loop
+
+restore_inline_drums:
+    ld a, (INLINE_DRUM_PTR + 1)
+    or a
+    ret z
+    ld a, (SFX_priority)
+    or a
+    jr z, restore_inline_drums_go
+    xor a
+    ld (INLINE_DRUM_PTR + 1), a
+    ret
+restore_inline_drums_go:
+    ld hl, (INLINE_SAVED_PER)
+    ld (PSG_registers + 4), hl
+    ld a, (INLINE_SAVED_VOL)
+    ld (PSG_registers + 10), a
+    ret
+
+update_inline_drums:
+    ld hl, (INLINE_DRUM_PTR)
+    ld a, h
+    or a
+    ret z
+    ld a, (SFX_priority)
+    or a
+    jr z, update_inline_drums_go
+    xor a
+    ld (INLINE_DRUM_PTR + 1), a
+    ret
+update_inline_drums_go:
+IF PKT_IS_MULTIPAGE == 1
+    PKT_SET_PAGE SFX_DATA_PAGE
+ENDIF
+    ld de, (PSG_registers + 4)
+    ld (INLINE_SAVED_PER), de
+    ld a, (PSG_registers + 10)
+    ld (INLINE_SAVED_VOL), a
+update_inline_drums_loop:
+    ld a, (hl)
+    inc hl
+    or a
+    jp m, update_inline_drums_cmd
+    ld c, a
+    ld e, (hl)
+    inc hl
+    and #0f
+    cp 7
+    jr nz, update_inline_drums_not_r7
+    ld a, e
+    and #24
+    ld d, a
+    ld a, (PSG_registers + 7)
+    and #db
+    or d
+    or PSG_MIXER_IO_MASK
+    ld (PSG_registers + 7), a
+    jr update_inline_drums_check_step
+update_inline_drums_not_r7:
+    push hl
+        ld hl, PSG_registers
+        ADD_HL_A
+        ld (hl), e
+    pop hl
+update_inline_drums_check_step:
+    bit 6, c
+    jr z, update_inline_drums_loop
+    ld (INLINE_DRUM_PTR), hl
+    ret
+update_inline_drums_cmd:
+    and #3f
+    jr nz, update_inline_drums_end
+    ld (INLINE_DRUM_PTR), hl
+    ret
+update_inline_drums_end:
+    xor a
+    ld (INLINE_DRUM_PTR + 1), a
+    ld hl, (INLINE_SAVED_PER)
+    ld (PSG_registers + 4), hl
+    ld a, (INLINE_SAVED_VOL)
+    ld (PSG_registers + 10), a
+IF MUSIC_USE_MIXER_ENV = 1
+    ld a, (MUSIC_ch_state + 2 * MUSIC_CH_STRUCT_SIZE + CH_ACTIVE)
+    or a
+    jr z, update_inline_drums_end_tone
+    push ix
+        ld ix, MUSIC_ch_state + 2 * MUSIC_CH_STRUCT_SIZE
+        ld a, (ix + CH_MIXER_CUR)
+        ld b, 2
+        call apply_mixer_step_ch
+    pop ix
+    ret
+update_inline_drums_end_tone:
+ENDIF
+    ld a, (PSG_registers + 7)
+    and #db
+    or #20
+    ld (PSG_registers + 7), a
+    ret
+ELSE
+; Layout B: Inline drums on any channel 0..2
+sound_update_PLAY_INLINE_DRUM:
+    ld c, (hl)
+    inc hl
+    ld e, (hl)
+    inc hl
+    ld a, c
+    cp 2
+    jr nz, sound_update_PLAY_INLINE_DRUM_go
+    ld a, (SFX_priority)
+    or a
+    jp nz, sound_update_internal_loop
+sound_update_PLAY_INLINE_DRUM_go:
+    push hl
+        ld hl, music_sfx_table
+        ld a, e
+        ADD_HL_A
+        ld e, (hl)
+        inc hl
+        ld d, (hl)
+        ld hl, MUSIC_ch_state + CH_INLINE_PTR_L
+        ld a, c
+        call add_hl_ch_stride
         ld (hl), e
         inc hl
         ld (hl), d
-
-        sra c  ; calculate the volume port: (c/2)+8
-        ld a, c
-IF MUSIC_USE_SET_VOLUME = 1
-        ld hl, MUSIC_volumes
-        add hl, bc
-        ld b, (hl)  ; b = current channel volume
-ENDIF
     pop hl
-    add a, 8
-    ld c, a
-    ld a, (de)
-IF MUSIC_USE_SET_VOLUME = 1
-    sub a, b
-    jr nc, sound_update_PLAY_INSTRUMENT_continue
-    xor a
-sound_update_PLAY_INSTRUMENT_continue:
+    jp sound_update_internal_loop
+
+restore_inline_drums:
+    push ix
+        ld ix, MUSIC_ch_state
+        ld b, 0
+restore_inline_drums_loop:
+        ld a, (ix + CH_INLINE_PTR_H)
+        or a
+        jr z, restore_inline_drums_next
+        ld a, b
+        cp 2
+        jr nz, restore_inline_drums_ch
+        ld a, (SFX_priority)
+        or a
+        jr z, restore_inline_drums_ch
+        ld (ix + CH_INLINE_PTR_H), 0
+        jr restore_inline_drums_next
+restore_inline_drums_ch:
+        ld hl, PSG_registers
+        ld a, b
+        add a, a
+        ADD_HL_A
+        ld a, (ix + CH_SAVED_PER_L)
+        ld (hl), a
+        inc hl
+        ld a, (ix + CH_SAVED_PER_H)
+        ld (hl), a
+        ld hl, PSG_registers + 8
+        ld a, b
+        ADD_HL_A
+        ld a, (ix + CH_SAVED_VOL)
+        ld (hl), a
+restore_inline_drums_next:
+        ld de, MUSIC_CH_STRUCT_SIZE
+        add ix, de
+        inc b
+        ld a, b
+        cp 3
+        jr nz, restore_inline_drums_loop
+    pop ix
+    ret
+
+update_inline_drums:
+    push ix
+        ld ix, MUSIC_ch_state
+        ld b, 0
+update_inline_drums_ch_loop:
+        ld h, (ix + CH_INLINE_PTR_H)
+        ld a, h
+        or a
+        jp z, update_inline_drums_ch_next
+        ld a, b
+        cp 2
+        jr nz, update_inline_drums_ch_go
+        ld a, (SFX_priority)
+        or a
+        jr z, update_inline_drums_ch_go
+        ld (ix + CH_INLINE_PTR_H), 0
+        jp update_inline_drums_ch_next
+update_inline_drums_ch_go:
+IF PKT_IS_MULTIPAGE == 1
+        PKT_SET_PAGE SFX_DATA_PAGE
 ENDIF
-    call WRTPSG_PKT 
+        push hl
+            ld hl, PSG_registers
+            ld a, b
+            add a, a
+            ADD_HL_A
+            ld a, (hl)
+            ld (ix + CH_SAVED_PER_L), a
+            inc hl
+            ld a, (hl)
+            ld (ix + CH_SAVED_PER_H), a
+            ld hl, PSG_registers + 8
+            ld a, b
+            ADD_HL_A
+            ld a, (hl)
+            ld (ix + CH_SAVED_VOL), a
+        pop hl
+        ld l, (ix + CH_INLINE_PTR_L)
+update_inline_drums_b_loop:
+        ld a, (hl)
+        inc hl
+        or a
+        jp m, update_inline_drums_b_cmd
+        ld c, a
+        ld e, (hl)
+        inc hl
+        and #0f
+        cp 4
+        jr nz, update_inline_drums_b_not4
+        ld a, b
+        add a, a
+        jr update_inline_drums_b_write
+update_inline_drums_b_not4:
+        cp 5
+        jr nz, update_inline_drums_b_not5
+        ld a, b
+        add a, a
+        inc a
+        jr update_inline_drums_b_write
+update_inline_drums_b_not5:
+        cp 10
+        jr nz, update_inline_drums_b_not10
+        ld a, b
+        add a, 8
+        jr update_inline_drums_b_write
+update_inline_drums_b_not10:
+        cp 6
+        jr nz, update_inline_drums_b_not6
+        ld a, (SFX_priority)
+        or a
+        jr nz, update_inline_drums_b_step
+        ld a, 6
+        jr update_inline_drums_b_write
+update_inline_drums_b_not6:
+        cp 7
+        jr nz, update_inline_drums_b_write
+        push hl
+            ld hl, ch_mixer_clear_mask
+            ld a, b
+            ADD_HL_A
+            ld a, (PSG_registers + 7)
+            and (hl)
+            ld d, a
+            bit 2, e
+            jr z, update_inline_drums_b_ton
+            ld hl, ch_mixer_tone_bit
+            ld a, b
+            ADD_HL_A
+            ld a, d
+            or (hl)
+            ld d, a
+update_inline_drums_b_ton:
+            bit 5, e
+            jr z, update_inline_drums_b_noi
+            ld hl, ch_mixer_noise_bit
+            ld a, b
+            ADD_HL_A
+            ld a, d
+            or (hl)
+            ld d, a
+update_inline_drums_b_noi:
+            ld a, d
+            or PSG_MIXER_IO_MASK
+            ld (PSG_registers + 7), a
+        pop hl
+        jr update_inline_drums_b_step
+update_inline_drums_b_write:
+        push hl
+            ld hl, PSG_registers
+            ADD_HL_A
+            ld (hl), e
+        pop hl
+update_inline_drums_b_step:
+        bit 6, c
+        jp z, update_inline_drums_b_loop
+        ld (ix + CH_INLINE_PTR_L), l
+        ld (ix + CH_INLINE_PTR_H), h
+        jr update_inline_drums_ch_next
+update_inline_drums_b_cmd:
+        and #3f
+        jr nz, update_inline_drums_b_end
+        ld (ix + CH_INLINE_PTR_L), l
+        ld (ix + CH_INLINE_PTR_H), h
+        jr update_inline_drums_ch_next
+update_inline_drums_b_end:
+        ld (ix + CH_INLINE_PTR_H), 0
+        ld hl, PSG_registers
+        ld a, b
+        add a, a
+        ADD_HL_A
+        ld a, (ix + CH_SAVED_PER_L)
+        ld (hl), a
+        inc hl
+        ld a, (ix + CH_SAVED_PER_H)
+        ld (hl), a
+        ld hl, PSG_registers + 8
+        ld a, b
+        ADD_HL_A
+        ld a, (ix + CH_SAVED_VOL)
+        ld (hl), a
+IF MUSIC_USE_MIXER_ENV = 1
+        ld a, (ix + CH_ACTIVE)
+        or a
+        jr z, update_inline_drums_b_tone
+        ld a, (ix + CH_MIXER_CUR)
+        call apply_mixer_step_ch
+        jr update_inline_drums_ch_next
+update_inline_drums_b_tone:
+ENDIF
+        ld hl, ch_mixer_clear_mask
+        ld a, b
+        ADD_HL_A
+        ld a, (PSG_registers + 7)
+        and (hl)
+        ld d, a
+        ld hl, ch_mixer_noise_bit
+        ld a, b
+        ADD_HL_A
+        ld a, d
+        or (hl)
+        or PSG_MIXER_IO_MASK
+        ld (PSG_registers + 7), a
+update_inline_drums_ch_next:
+        ld de, MUSIC_CH_STRUCT_SIZE
+        add ix, de
+        inc b
+        ld a, b
+        cp 3
+        jp nz, update_inline_drums_ch_loop
+    pop ix
+    ret
+ENDIF
+ENDIF
+
+
+;-----------------------------------------------
+; Play note on channel 1..3:
+sound_update_PLAY_INSTRUMENT_CH3:
+    ld a, (SFX_priority)
+    cp SFX_PRIORITY_LOW
+    jp nc, sound_update_PLAY_INSTRUMENT_IGNORE
+    or a
+    jr z, sound_update_PLAY_INSTRUMENT_CH3_go
+    xor a
+    ld (SFX_priority), a
+    ld a, (PSG_registers + 7)
+    and #db
+    or #20
+    ld (PSG_registers + 7), a
+sound_update_PLAY_INSTRUMENT_CH3_go:
+    ld a, 2
+    jr sound_update_PLAY_INSTRUMENT
+sound_update_PLAY_INSTRUMENT_CH2:
+    ld a, 1
+    jr sound_update_PLAY_INSTRUMENT
+sound_update_PLAY_INSTRUMENT_CH1:
+    xor a
+
+sound_update_PLAY_INSTRUMENT:
+    ld c, (hl)                          ; note index * 2
+    inc hl
+    push hl
+    push ix
+        ld b, a
+        ld hl, MUSIC_ch_state
+        call add_hl_ch_stride
+        push hl
+        pop ix
+IF MUSIC_USE_ARPEGGIOS = 1
+        ld (ix + CH_BASE_NOTE), c
+ENDIF
+IF MUSIC_USE_PORTAMENTO = 1
+        ld d, (ix + CH_PENDING_SLIDE)
+        ld (ix + CH_PENDING_SLIDE), 0
+        ld e, (ix + CH_ACTIVE)
+        ld a, e
+        or a
+        jr z, sound_update_PLAY_INSTRUMENT_no_legato
+        bit 7, d
+        jr z, sound_update_PLAY_INSTRUMENT_no_legato
+        ld a, c
+        srl a
+        ld e, a
+        ld a, d
+        and #7f
+        call init_portamento_slide
+        call step_portamento_ch
+        ld (ix + CH_BASE_PERIOD_L), l
+        ld (ix + CH_BASE_PERIOD_H), h
+IF MUSIC_USE_PITCH_ENV = 1
+        ld a, (ix + CH_PITCH_OFF)
+        call add_signed_a_to_hl
+ENDIF
+IF MUSIC_USE_GLIDE = 1
+        call apply_glide_ch
+ENDIF
+        ex de, hl
+        ld hl, PSG_registers
+        ld a, b
+        add a, a
+        ADD_HL_A
+        ld (hl), e
+        inc hl
+        ld (hl), d
+IF MUSIC_USE_HW_ENV = 1
+        call update_hw_env_ch
+ENDIF
+        jp sound_update_PLAY_INSTRUMENT_exit
+sound_update_PLAY_INSTRUMENT_no_legato:
+        ld a, d
+        and #7f
+        ld d, a
+        push de
+ENDIF
+        ld hl, instrument_descriptor_table
+        ld a, (ix + CH_INSTRUMENT)
+        or a
+        jr z, sound_update_PLAY_INSTRUMENT_desc_ok
+        ld de, INSTR_DESC_SIZE
+sound_update_PLAY_INSTRUMENT_desc_loop:
+        add hl, de
+        dec a
+        jr nz, sound_update_PLAY_INSTRUMENT_desc_loop
+sound_update_PLAY_INSTRUMENT_desc_ok:
+        ld e, (hl)
+        inc hl
+        ld d, (hl)
+IF MUSIC_USE_VOL_SPEED = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_VOL_SPEED), a
+        ld (ix + CH_VOL_CNT), a
+ENDIF
+IF MUSIC_USE_ARPEGGIOS = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_ARP_PTR_L), a
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_ARP_PTR_H), a
+IF MUSIC_USE_ARP_SPEED = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_ARP_SPEED), a
+        ld (ix + CH_ARP_CNT), a
+ENDIF
+ENDIF
+IF MUSIC_USE_PITCH_ENV = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_PITCH_PTR_L), a
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_PITCH_PTR_H), a
+ENDIF
+IF MUSIC_USE_GLIDE = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_GLIDE_DIV), a
+ENDIF
+IF MUSIC_USE_PORTAMENTO = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_PORTA_TICKS), a
+ENDIF
+IF MUSIC_USE_MIXER_ENV = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_MIXER_PTR_L), a
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_MIXER_PTR_H), a
+ENDIF
+IF MUSIC_USE_HW_ENV = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_HW_ENV_SHAPE), a
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_HW_ENV_DIV), a
+IF MUSIC_USE_HW_ENV_OFFSET = 1
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_HW_ENV_OFF_PTR_L), a
+        inc hl
+        ld a, (hl)
+        ld (ix + CH_HW_ENV_OFF_PTR_H), a
+ENDIF
+ENDIF
+IF MUSIC_USE_ARPEGGIOS = 1
+        ld a, (ix + CH_ARP_PTR_H)
+        or a
+        jr z, sound_update_PLAY_INSTRUMENT_no_arp0
+        push de
+            ld d, a
+            ld e, (ix + CH_ARP_PTR_L)
+            call read_env_stream
+            jr c, sound_update_PLAY_INSTRUMENT_arp0_done
+            ld (ix + CH_ARP_PTR_L), e
+            ld (ix + CH_ARP_PTR_H), d
+            add a, c
+            ld c, a
+sound_update_PLAY_INSTRUMENT_arp0_done:
+        pop de
+sound_update_PLAY_INSTRUMENT_no_arp0:
+ENDIF
+IF MUSIC_USE_PORTAMENTO = 1
+        pop hl
+ENDIF
+        push de
+IF MUSIC_USE_PORTAMENTO = 1
+            ld a, l
+            or a
+            jr z, sound_update_PLAY_INSTRUMENT_porta_snap
+            ld a, h
+            or a
+            jr nz, sound_update_PLAY_INSTRUMENT_porta_go
+            ld a, (ix + CH_PORTA_TICKS)
+            or a
+            jr z, sound_update_PLAY_INSTRUMENT_porta_snap
+sound_update_PLAY_INSTRUMENT_porta_go:
+            ld d, a
+            ld a, c
+            srl a
+            ld e, a
+            ld a, d
+            call init_portamento_slide
+            call step_portamento_ch
+            ld d, h
+            ld e, l
+            jr sound_update_PLAY_INSTRUMENT_period_ready
+sound_update_PLAY_INSTRUMENT_porta_snap:
+            ld (ix + CH_SLIDE_REM), 0
+            ld a, c
+            srl a
+            ld (ix + CH_SLIDE_POS_H), a
+            ld (ix + CH_SLIDE_POS_L), 0
+ENDIF
+            ld hl, note_period_table
+            ld a, c
+            ADD_HL_A
+            ld d, (hl)
+            inc l
+            ld e, (hl)
+IF MUSIC_USE_PORTAMENTO = 1
+sound_update_PLAY_INSTRUMENT_period_ready:
+ENDIF
+IF _MUSIC_USE_BASE_PERIOD = 1
+            ld (ix + CH_BASE_PERIOD_L), e
+            ld (ix + CH_BASE_PERIOD_H), d
+            ld h, d
+            ld l, e
+IF MUSIC_USE_PITCH_ENV = 1
+            ld a, (ix + CH_PITCH_PTR_H)
+            or a
+            jr z, sound_update_PLAY_INSTRUMENT_no_pitch0
+            push hl
+                ld d, a
+                ld e, (ix + CH_PITCH_PTR_L)
+                call read_env_stream
+                ld (ix + CH_PITCH_PTR_L), e
+                ld (ix + CH_PITCH_PTR_H), d
+            pop hl
+            xor PITCH_OFFSET_BIAS
+IF _MUSIC_USE_PITCH_CACHE = 1
+            ld (ix + CH_PITCH_OFF), a
+ENDIF
+            call add_signed_a_to_hl
+IF _MUSIC_USE_PITCH_CACHE = 1
+            jr sound_update_PLAY_INSTRUMENT_pitch0_done
+sound_update_PLAY_INSTRUMENT_no_pitch0:
+            ld (ix + CH_PITCH_OFF), 0
+sound_update_PLAY_INSTRUMENT_pitch0_done:
+ELSE
+sound_update_PLAY_INSTRUMENT_no_pitch0:
+ENDIF
+ENDIF
+IF MUSIC_USE_GLIDE = 1
+            call apply_glide_ch
+ENDIF
+            ex de, hl
+ENDIF
+            ld hl, PSG_registers
+            ld a, b
+            add a, a
+            ADD_HL_A
+            ld (hl), e
+            inc hl
+            ld (hl), d
+IF MUSIC_USE_MIXER_ENV = 1
+            ld d, (ix + CH_MIXER_PTR_H)
+            ld a, d
+            or a
+            jr z, sound_update_PLAY_INSTRUMENT_mixer_tone
+            ld e, (ix + CH_MIXER_PTR_L)
+            call read_env_stream
+            ld (ix + CH_MIXER_PTR_L), e
+            ld (ix + CH_MIXER_PTR_H), d
+            jr sound_update_PLAY_INSTRUMENT_mixer_apply
+sound_update_PLAY_INSTRUMENT_mixer_tone:
+            ld a, MIXER_BYTE_TONE
+sound_update_PLAY_INSTRUMENT_mixer_apply:
+            call apply_mixer_step_ch
+ENDIF
+        pop de
+        call read_env_stream
+        ld (ix + CH_ENV_PTR_L), e
+        ld (ix + CH_ENV_PTR_H), d
+IF MUSIC_USE_SET_VOLUME = 1
+        sub (ix + CH_VOLUME)
+        jr nc, sound_update_PLAY_INSTRUMENT_vol_ok
+        xor a
+sound_update_PLAY_INSTRUMENT_vol_ok:
+ENDIF
+IF MUSIC_USE_HW_ENV = 1
+        ld (ix + CH_LAST_VOL), a
+ENDIF
+        ld hl, PSG_registers + 8
+        ld e, a
+        ld a, b
+        ADD_HL_A
+        ld (hl), e
+IF MUSIC_USE_HW_ENV = 1
+IF MUSIC_USE_HW_ENV_OFFSET = 1
+        ld d, (ix + CH_HW_ENV_OFF_PTR_H)
+        ld a, d
+        or a
+        jr z, sound_update_PLAY_INSTRUMENT_no_hwoff0
+        ld e, (ix + CH_HW_ENV_OFF_PTR_L)
+        call read_env_stream
+        ld (ix + CH_HW_ENV_OFF_PTR_L), e
+        ld (ix + CH_HW_ENV_OFF_PTR_H), d
+        xor PITCH_OFFSET_BIAS
+        jr sound_update_PLAY_INSTRUMENT_hwoff0_set
+sound_update_PLAY_INSTRUMENT_no_hwoff0:
+        xor a
+sound_update_PLAY_INSTRUMENT_hwoff0_set:
+        ld (ix + CH_HW_ENV_OFF_CUR), a
+ENDIF
+        call update_hw_env_ch
+ENDIF
+        ld (ix + CH_ACTIVE), 1
+sound_update_PLAY_INSTRUMENT_exit:
+    pop ix
+    pop hl
+    jp sound_update_internal_loop
+
 sound_update_PLAY_INSTRUMENT_IGNORE:
     inc hl
     jp sound_update_internal_loop
@@ -702,6 +1813,13 @@ play_ayfx_end:
     call WRTPSG_PKT  ; SFX channel volume
     xor a
     ld (SFX_priority), a
+    ; Invalidate AYFX-modified channels in PSG_prev_registers so music resyncs cleanly:
+    dec a  ; #ff
+    ld (PSG_prev_registers + 6), a
+    ld (PSG_prev_registers + 7), a
+    ld (PSG_prev_registers + {SFX_CHANNEL}*2), a
+    ld (PSG_prev_registers + {SFX_CHANNEL}*2 + 1), a
+    ld (PSG_prev_registers + 8 + {SFX_CHANNEL}), a
     ret
 ENDIF
 

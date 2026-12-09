@@ -22,10 +22,12 @@ public class PAKSFX {
     public final static int RAW_PAK_BINARY = 0;
     public final static int RAW_PAK_ASSEMBLER = 1;
     public final static int AYFX = 2;
+    public final static int INLINE_PAK = 3;
     
     public int fileType = RAW_PAK_BINARY;
     public String name = null;
     public String fileName = null;
+    public List<Integer> inlineData = null;
 
     int MUSIC_CMD_FLAG = 0x80;
     int MUSIC_CMD_TIME_STEP_FLAG = 0x40;
@@ -39,6 +41,14 @@ public class PAKSFX {
         name = a_name;
         fileName = a_fileName;
         fileType = a_filetype;
+    }
+
+    public PAKSFX(String a_name, List<Integer> a_inlineData)
+    {
+        name = a_name;
+        fileName = null;
+        fileType = INLINE_PAK;
+        inlineData = new ArrayList<>(a_inlineData);
     }
     
     
@@ -92,6 +102,15 @@ public class PAKSFX {
                 
                 if (config.sfxPlayer == PAKETConfig.SFX_PLAYER_AYFX) return ayfxData;
                 return convertFromAYFX(ayfxData, platform, config);
+            }
+
+            case INLINE_PAK:
+            {
+                List<Integer> data = scalePakSfxPeriods(new ArrayList<>(inlineData), platform);
+                if (config.sfxPlayer == PAKETConfig.SFX_PLAYER_PAK) {
+                    return register7SafetyCheck(data, platform);
+                }
+                return convertToAYFX(data, platform, config);
             }
         }
         return null;
@@ -434,10 +453,49 @@ public class PAKSFX {
     }   
     
     
+    private List<Integer> scalePakSfxPeriods(List<Integer> pakData, Platform platform)
+    {
+        if (platform.PSGMasterFrequency == Platform.DEFAULT_PSG_MASTER_FREQUENCY) {
+            return pakData;
+        }
+        int curLow = 0;
+        int curHigh = 0;
+        for (int i = 0; i < pakData.size(); i++) {
+            int cmd = pakData.get(i);
+            int base = cmd & MUSIC_CMD_TIME_STEP_MASK;
+            if ((base & MUSIC_CMD_FLAG) != 0) {
+                if (base == SFX_CMD_END) break;
+                continue;
+            }
+            int reg = base;
+            if (i + 1 >= pakData.size()) break;
+            int val = pakData.get(i + 1) & 0xff;
+            if (reg == 4) {
+                curLow = val;
+                if (i + 3 < pakData.size() && (pakData.get(i + 2) & MUSIC_CMD_TIME_STEP_MASK) == 5 && (cmd & MUSIC_CMD_TIME_STEP_FLAG) == 0) {
+                    curHigh = pakData.get(i + 3) & 0x0f;
+                    int scaled = platform.scalePSGPeriod((curHigh << 8) | curLow, Platform.MIN_PSG_PERIOD, Platform.MAX_PSG_TONE_PERIOD);
+                    pakData.set(i + 1, scaled & 0xff);
+                    pakData.set(i + 3, (scaled >> 8) & 0x0f);
+                    i += 3;
+                    continue;
+                }
+                int scaled = platform.scalePSGPeriod((curHigh << 8) | curLow, Platform.MIN_PSG_PERIOD, Platform.MAX_PSG_TONE_PERIOD);
+                pakData.set(i + 1, scaled & 0xff);
+            } else if (reg == 5) {
+                curHigh = val & 0x0f;
+                int scaled = platform.scalePSGPeriod((curHigh << 8) | curLow, Platform.MIN_PSG_PERIOD, Platform.MAX_PSG_TONE_PERIOD);
+                pakData.set(i + 1, (scaled >> 8) & 0x0f);
+            } else if (reg == 6) {
+                pakData.set(i + 1, platform.scalePSGPeriod(val & 0x1f, Platform.MIN_PSG_PERIOD, Platform.MAX_PSG_NOISE_PERIOD));
+            }
+            i++;
+        }
+        return pakData;
+    }
+
     int convertFrequency(int period, Platform platform)
     {
-        double periodFactor = 111861 / platform.PSGMasterFrequency;
-        period /= periodFactor;
-        return period;
+        return platform.scalePSGPeriod(period, 0, Platform.MAX_PSG_TONE_PERIOD);
     }
 }

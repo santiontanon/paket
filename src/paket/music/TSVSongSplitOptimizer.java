@@ -43,6 +43,7 @@ public class TSVSongSplitOptimizer {
     
     
     public List<Integer> notesUsed;
+    public boolean inlineDrumsAnyCh;
     public String destinationFolder;
     public TSVMusicParser parser;
     public PAKGame game;
@@ -51,9 +52,11 @@ public class TSVSongSplitOptimizer {
     
     public TSVSongSplitOptimizer(
             List<Integer> a_notesUsed,
+            boolean a_inlineDrumsAnyCh,
             String a_destinationFolder, TSVMusicParser a_parser, PAKGame a_game,
             PAKETConfig a_config) {
         notesUsed = a_notesUsed;
+        inlineDrumsAnyCh = a_inlineDrumsAnyCh;
         destinationFolder = a_destinationFolder;
         parser = a_parser;
         game = a_game;
@@ -81,7 +84,7 @@ public class TSVSongSplitOptimizer {
         // cannot optimize:
         int max_buffer_size = 0;
         for(TSVSong s:alreadyOptimized) {
-            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(s, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, game, config);
+            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(s, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, inlineDrumsAnyCh, game, config);
             if (max_buffer_size < sizes.m_a) {
                 max_buffer_size = sizes.m_a;
             }
@@ -94,7 +97,7 @@ public class TSVSongSplitOptimizer {
         // At least we sort them and optimize the largest first:
         List<SongSplit> toOptimizeWithSizes = new ArrayList<>();
         for(TSVSong s:toOptimize) {
-            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(s, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, game, config);
+            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(s, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, inlineDrumsAnyCh, game, config);
             toOptimizeWithSizes.add(new SongSplit(s, 0, s.getDuration(), sizes.m_a, sizes.m_b, getSong16bitChecksum(destinationFolder + "/src/data/songs/PKT_tmp.bin")));
         }
         Collections.sort(toOptimizeWithSizes, (o1, o2) -> {
@@ -249,9 +252,9 @@ public class TSVSongSplitOptimizer {
             part1.fileName = part1name;
             part2.fileName = fileNameWithoutExtension + "-"+split+".tsv";
 //                config.info("SongSplitOptimizer: split at " + split);
-            Pair<Integer, Integer> sizes1 = parser.compileAssemblerSong(part1, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, game, config);
+            Pair<Integer, Integer> sizes1 = parser.compileAssemblerSong(part1, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, inlineDrumsAnyCh, game, config);
             int checksum1 = getSong16bitChecksum(destinationFolder + "/src/data/songs/PKT_tmp.bin");
-            Pair<Integer, Integer> sizes2 = parser.compileAssemblerSong(part2, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, game, config);
+            Pair<Integer, Integer> sizes2 = parser.compileAssemblerSong(part2, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, inlineDrumsAnyCh, game, config);
             int checksum2 = getSong16bitChecksum(destinationFolder + "/src/data/songs/PKT_tmp.bin");
             int compressedSize = sizes1.m_b + sizes2.m_b;
             int largestBufferSize = Math.max(sizes1.m_a, sizes2.m_a);
@@ -277,12 +280,12 @@ public class TSVSongSplitOptimizer {
     {
         SongSplit noSplitSong;
         if (start == 0 && end == duration) {
-            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(s, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, game, config);
+            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(s, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, inlineDrumsAnyCh, game, config);
             noSplitSong = new SongSplit(s, start, end, sizes.m_a, sizes.m_b, getSong16bitChecksum(destinationFolder + "/src/data/songs/PKT_tmp.bin"));
         } else {
             TSVSong tmp = s.generateSubSong(start, end, fileNameWithoutExtension + "-"+end+".tsv", 0);
             tmp.fileName = (start == 0 ? fileNameWithoutExtension + ".tsv" : fileNameWithoutExtension + "-"+start+".tsv");
-            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(tmp, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, game, config);
+            Pair<Integer, Integer> sizes = parser.compileAssemblerSong(tmp, destinationFolder + "/src/data/songs/PKT_tmp", notesUsed, inlineDrumsAnyCh, game, config);
             noSplitSong = new SongSplit(s, start, end, sizes.m_a, sizes.m_b, getSong16bitChecksum(destinationFolder + "/src/data/songs/PKT_tmp.bin"));
         }        
         Pair<SongSplit, SongSplit> bestSplit = bestBinarySplit(s, fileNameWithoutExtension, nextPartName, start, end, duration, max_buffer_size);
