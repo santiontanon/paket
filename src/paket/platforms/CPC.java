@@ -368,8 +368,8 @@ public class CPC extends Platform {
         for(int k = 0;k<sprite.length;k+=2) {
             int idx1 = basePalette.indexOf(sprite[k]);
             int idx2 = basePalette.indexOf(sprite[k+1]);
-            if (idx1<0) throw new Exception("Item color not found in base palette! " + sprite[k] + " not in " + basePalette);
-            if (idx2<0) throw new Exception("Item color not found in base palette! " + sprite[k+1] + " not in " + basePalette);
+            if (idx1<0) throw new Exception("Item color from " +imageName+ " not found in base palette! " + sprite[k] + " not in " + basePalette);
+            if (idx2<0) throw new Exception("Item color from " +imageName+ " not found in base palette! " + sprite[k+1] + " not in " + basePalette);
             idx1++; // add 1 to consider transparency
             idx2++; // add 1 to consider transparency
             int byteToWrite = CPCColors.mode0ColorTranslation[idx1]*2 + CPCColors.mode0ColorTranslation[idx2];
