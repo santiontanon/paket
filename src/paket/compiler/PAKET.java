@@ -537,6 +537,9 @@ public class PAKET {
     
     public Pair<Integer, Boolean> expectNumberOrThis(PAKETTokenizer tokenizer) throws Exception {
         Token t = tokenizer.nextToken();
+        if (t == null) {
+            throw new Exception("Expected number or $this but file ended in " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+        }
         if (t.type == Token.TOKEN_TYPE_NUMBER) {
             return new Pair<>(Integer.parseInt(t.value), false);
         } else if (t.value.equals("$this")) {
@@ -552,6 +555,9 @@ public class PAKET {
         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
         Token t = tokenizer.nextToken();
+        if (t == null) {
+            throw new Exception("Expected string after ( but file ended in " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+        }
         if (t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
@@ -574,10 +580,19 @@ public class PAKET {
             Token t = tokenizer.nextToken();
             if (!t.value.equals("line")) throw new Exception("Expected line in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
             t = tokenizer.nextToken();
+            if (t == null) {
+                throw new Exception("Localization file ended prematurely: " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+            }
             if (!t.value.equals(":")) throw new Exception("Expected line in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
             Token source = tokenizer.nextToken();
+            if (source == null) {
+                throw new Exception("Localization file ended prematurely: " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+            }
             if (source.type != Token.TOKEN_TYPE_STRING) throw new Exception("Expected string in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
             Token target = tokenizer.nextToken();
+            if (target == null) {
+                throw new Exception("Localization file ended prematurely: " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+            }
             if (target.type != Token.TOKEN_TYPE_STRING) throw new Exception("Expected string in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
             translation.put(source.value, target.value);
         }            
@@ -589,35 +604,35 @@ public class PAKET {
         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
         Token t = tokenizer.nextToken();
-        if (t.type != Token.TOKEN_TYPE_STRING) {
+        if (t==null || t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         game.takeUntakeableErrorMessage = game.translateText(t.value, config);
         expectSpecificToken(tokenizer, ",", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
         t = tokenizer.nextToken();
-        if (t.type != Token.TOKEN_TYPE_STRING) {
+        if (t==null || t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         game.cannotUseErrorMessage = game.translateText(t.value, config);
         expectSpecificToken(tokenizer, ",", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
         t = tokenizer.nextToken();
-        if (t.type != Token.TOKEN_TYPE_STRING) {
+        if (t==null || t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         game.cannotTalkErrorMessage = game.translateText(t.value, config);
         expectSpecificToken(tokenizer, ",", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
         t = tokenizer.nextToken();
-        if (t.type != Token.TOKEN_TYPE_STRING) {
+        if (t==null || t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         game.takeFromInventoryErrorMessage = game.translateText(t.value, config);
         expectSpecificToken(tokenizer, ",", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
         t = tokenizer.nextToken();
-        if (t.type != Token.TOKEN_TYPE_STRING) {
+        if (t==null || t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         game.cannotReachErrorMessage = game.translateText(t.value, config);
@@ -677,22 +692,31 @@ public class PAKET {
         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
         Token t = tokenizer.nextToken();
-        if (t.type != Token.TOKEN_TYPE_STRING) {
+        if (t==null || t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         String fontFileName = t.value;
         List<String> characterLines = new ArrayList<>();
         t = tokenizer.nextToken();
+        if (t == null) {
+            throw new Exception("Source file ended prematurely while parsing font: " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+        }
         while (!t.value.equals(")")) {
             if (!t.value.equals(",")) {
                 throw new Exception("Expected , or ) in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
             }
             t = tokenizer.nextToken();
+            if (t == null) {
+                throw new Exception("Source file ended prematurely while parsing font: " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+            }
             if (t.type != Token.TOKEN_TYPE_STRING) {
                 throw new Exception("Expected string after , in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
             }
             characterLines.add(t.value);
             t = tokenizer.nextToken();
+            if (t == null) {
+                throw new Exception("Source file ended prematurely while parsing font: " + tokenizer.currentFile + " " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+            }
         }
         if (characterLines.isEmpty()) {
             throw new Exception("Expected at least one character line in the font definition in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
@@ -704,7 +728,7 @@ public class PAKET {
     public void addLoadingScreen(PAKETTokenizer tokenizer, List<String> dataFolders, String destinationFolder, Platform platform, PAKGame game, PAKETConfig config) throws Exception {
         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
         Token t = tokenizer.nextToken();
-        if (t.type != Token.TOKEN_TYPE_STRING) {
+        if (t==null || t.type != Token.TOKEN_TYPE_STRING) {
             throw new Exception("Expected string after ( in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
         }
         String loadingScreenFile = t.value;
@@ -1303,6 +1327,9 @@ public class PAKET {
                     
                     List<PAKScript> persistentScripts = new ArrayList<>();
                     t = tokenizer.nextToken();
+                    if (t == null) {
+                        throw new Exception("Expected 'persistent-rule-effect' after a 'persistent-rule', but found end of file in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                    }
                     if (t.type == Token.TOKEN_TYPE_ALPHANUMERIC_SYMBOL && t.value.equals("persistent-rule-effect")) {
                         expectSpecificToken(tokenizer, ":", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
