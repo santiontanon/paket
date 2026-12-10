@@ -35,6 +35,22 @@ ENDIF
         ld a, (MUSIC_muted)
         or a
         jr nz, interrupt_callback_music_muted
+IF MUSIC_TYPE_TSV == 1
+        ; Skip 1 in 6 interrupts on 60Hz MSX so music runs at exact 50Hz speed:
+        ld a, (isComputer50HzOr60Hz)
+        or a
+        jr z, interrupt_callback_no_60hz_skip
+        ld a, (MUSIC_60hz_counter)
+        inc a
+        cp 6
+        jr nz, interrupt_callback_save_60hz_cnt
+        xor a
+        ld (MUSIC_60hz_counter), a
+        jr interrupt_callback_music_done
+interrupt_callback_save_60hz_cnt:
+        ld (MUSIC_60hz_counter), a
+interrupt_callback_no_60hz_skip:
+ENDIF
         call sound_update
 IF MUSIC_TYPE_WYZ == 1
         jr interrupt_callback_music_done

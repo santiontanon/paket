@@ -47,6 +47,8 @@ ENDIF
 ;-----------------------------------------------
 StopPlayingMusic:
     di
+    xor a
+    ld (MUSIC_current_song), a
     ld hl, beginning_of_sound_variables_except_tempo
     ld bc, end_of_sound_variables - beginning_of_sound_variables_except_tempo
     call clear_memory
@@ -945,8 +947,6 @@ ENDIF
 
 
 sound_update_MUSIC_END:
-    xor a
-    ld (MUSIC_current_song), a
     call StopPlayingMusic
     pop af                              ; discard return address from call sound_update_internal
     jp sound_update_internal_finished

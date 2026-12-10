@@ -38,6 +38,9 @@ execute:
     SETMEGAROMPAGE_4000 0
     SETMEGAROMPAGE_8000 1
 
+    call CheckIf60Hz
+    ld (isComputer50HzOr60Hz), a  ; 0: 50Hz, 1: 60Hz
+
     ; Silence, init keyboard, and clear config:
     xor a
     ld (CLIKSW), a
@@ -162,6 +165,7 @@ ENDIF
 SFX_priority:                       ds virtual 1  ; the SFX from the game have more priority than those triggered by music
 MUSIC_time_step_required:           ds virtual 1
 load_new_song_request:              ds virtual 2
+MUSIC_60hz_counter:                 ds virtual 1
 IF MUSIC_USE_INLINE_DRUMS = 1
 IF MUSIC_INLINE_DRUMS_ANY_CH = 0
 INLINE_DRUM_PTR:                    ds virtual 2
@@ -193,6 +197,7 @@ ENDIF
 ; General variables:
 vsyncs_since_last_frame:            ds virtual 1
 game_cycle:                         ds virtual 1
+isComputer50HzOr60Hz:               ds virtual 1  ; 0: 50Hz, 1: 60Hz
 last_script_in_this_rule:           ds virtual 1
 IF PLAYER_SCALING = 1
 ; not implemented in MSX

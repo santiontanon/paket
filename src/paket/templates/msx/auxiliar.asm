@@ -45,6 +45,32 @@ SETPAGES32K_NOPRET:
 
 
 ;-----------------------------------------------
+; source: https://www.msx.org/forum/development/msx-development/how-0?page=0
+; returns 1 in a and clears z flag if vdp is 60Hz (size: 27 bytes)
+CheckIf60Hz:
+    di
+    in a, (#99)
+    nop
+    nop
+    nop
+CheckIf60Hz_vdpSync:
+    in a, (#99)
+    and #80
+    jr z, CheckIf60Hz_vdpSync
+    ld hl, #900
+CheckIf60Hz_vdpLoop:
+    dec hl
+    ld a, h
+    or l
+    jr nz, CheckIf60Hz_vdpLoop
+    in a, (#99)
+    rlca
+    and 1
+    ei
+    ret
+
+
+;-----------------------------------------------
 ; clears a memory area with 0
 ; input:
 ; - hl: memory area
