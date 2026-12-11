@@ -824,7 +824,7 @@ public class CPC extends Platform {
     }
     
 
-    public int[] extractPointer(BufferedImage img, int x, int y, int width, int height, String imageName)
+    public int[] extractPointer(BufferedImage img, int x, int y, int width, int height, String imageName) throws Exception
     {
         int tile[] = new int[width*height];
         
@@ -837,7 +837,9 @@ public class CPC extends Platform {
                 offs++;
             }
         }
-        if (allTransparent) return null;
+        if (allTransparent) {
+            throw new Exception("One of the pointer images is totally transparent in " + imageName);
+        }
         return tile;
     }
     
