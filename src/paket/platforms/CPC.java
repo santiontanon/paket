@@ -13,15 +13,17 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.InputStream;
-import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.StringTokenizer;
 import javax.imageio.ImageIO;
 import paket.compiler.SpaceAllocator;
 import paket.compiler.optimizers.PAKETOptimizer;
@@ -49,6 +51,53 @@ public class CPC extends Platform {
     public static int MAX_AMSDOS_DISK_SIZE = 178 * 1024;
     public static int TAPE_LOADER_START_ADDRESS = 0xa400;
     public static int DSK_LOADER_START_ADDRESS = 0xa400;
+
+    // Amstrad CPC SNA (version 2) constants:
+    public static final int SNA_HEADER_SIZE = 256;
+    public static final String SNA_MAGIC = "MV - SNA";
+    public static final int SNA_VERSION = 2;
+    public static final int SNA_CPC_TYPE_464 = 0;
+    public static final int SNA_CPC_TYPE_6128 = 2;
+    public static final int SNA_OFFSET_VERSION = 0x10;
+    public static final int SNA_OFFSET_SP = 0x21;
+    public static final int SNA_OFFSET_PC = 0x23;
+    public static final int SNA_OFFSET_IM = 0x25;
+    public static final int SNA_OFFSET_GA_PALETTE = 0x2f;
+    public static final int SNA_OFFSET_GA_MULTI_CONFIG = 0x40;
+    public static final int SNA_OFFSET_GA_RAM_CONFIG = 0x41;
+    public static final int SNA_OFFSET_CRTC_REGS = 0x43;
+    public static final int SNA_OFFSET_PPI_PORT_B = 0x57;
+    public static final int SNA_OFFSET_PPI_CONTROL = 0x59;
+    public static final int SNA_OFFSET_PSG_REGS = 0x5b;
+    public static final int SNA_OFFSET_MEMORY_SIZE = 0x6b;
+    public static final int SNA_OFFSET_CPC_TYPE = 0x6d;
+    public static final int SNA_DEFAULT_IM = 1;
+    public static final int SNA_GA_PALETTE_SIZE = 17;
+    public static final int SNA_GA_INK_BLACK = 0x14;
+    public static final int SNA_GA_MULTI_CONFIG_MODE0_NO_ROMS = 0x8c;
+    public static final int SNA_GA_RAM_CONFIG_STANDARD = 0x00;  // bits 7-6 must be 0 in SNA header offset 0x41
+    public static final int[] SNA_DEFAULT_CRTC_REGS = {
+        0x3f, 0x28, 0x2e, 0x8e, 0x26, 0x00, 0x19, 0x1e, 0x00,
+        0x07, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00
+    };
+    public static final int SNA_DEFAULT_PPI_PORT_B = 0x1e;
+    public static final int SNA_DEFAULT_PPI_CONTROL = 0x82;
+    public static final int SNA_PSG_MIXER_REG = 7;
+    public static final int SNA_DEFAULT_PSG_MIXER = 0x3f;
+    public static final int CPC_IM1_INTERRUPT_VECTOR_ADDRESS = 0x0038;
+    public static final int Z80_JP_OPCODE = 0xc3;
+    public static final int Z80_EI_OPCODE = 0xfb;
+    public static final int Z80_XOR_A_OPCODE = 0xaf;
+    public static final int Z80_RET_OPCODE = 0xc9;
+    public static final int CPC_IM1_STUB_TARGET_ADDRESS = CPC_IM1_INTERRUPT_VECTOR_ADDRESS + 3;  // #003b
+    public static final String[] SNA_SAVE_LOAD_FAIL_SYMBOLS = {
+        "paket_write_to_media",
+        "paket_read_from_media",
+        "paketcas_write",
+        "paketcas_read"
+    };
+    public static final String SNA_DSK_SETUP_SYMBOL = "paketdsk_setup";
+
     public static final String END_OF_RAM_TAG = "end_of_RAM:";
     public static final String END_OF_CODE_TAG = "end_of_code:";
     public static final String START_OF_RAM_TAG = "start_of_RAM:";
@@ -1506,8 +1555,121 @@ public class CPC extends Platform {
         
         checkDskIsNotTooLarge(dsk_loader_size, binary_size, max_first_binary_piece_size_dsk);
 
+        // Generate the SNA:
+        byte[] snaRam = new byte[64 * 1024];
+        try (FileInputStream fis = new FileInputStream(binaryName + ".bin")) {
+            byte[] binary = fis.readAllBytes();
+            if (START_ADDRESS + binary.length > snaRam.length) {
+                throw new Exception("Binary size (" + binary.length + ") exceeds 64KB SNA RAM capacity!");
+            }
+            System.arraycopy(binary, 0, snaRam, START_ADDRESS, binary.length);
+        }
+        generateSNA(binaryName + ".sna", binaryName + ".sym", 64, SNA_CPC_TYPE_464, snaRam);
 
         calculateUsedAndFreeSpace(binaryName+".bin", binaryName+".sym", this, game);
+    }
+
+
+    public void generateSNA(
+            String outputFileName,
+            String symbolFileName,
+            int memorySizeKB,
+            int cpcType,
+            byte[] ram) throws Exception
+    {
+        int expectedRamSize = memorySizeKB * 1024;
+        if (ram.length != expectedRamSize) {
+            throw new Exception("SNA RAM buffer size mismatch: expected " + expectedRamSize + " bytes, got " + ram.length);
+        }
+
+        // Install a safe IM 1 stub at #0038..#003c (JP #003b; EI; RET) so interrupts enabled before
+        // the engine writes its own ISR address to #0039 (e.g. via StopPlayingMusic in CPC6128) return cleanly:
+        ram[CPC_IM1_INTERRUPT_VECTOR_ADDRESS] = (byte) Z80_JP_OPCODE;
+        ram[CPC_IM1_INTERRUPT_VECTOR_ADDRESS + 1] = (byte) (CPC_IM1_STUB_TARGET_ADDRESS & 0xff);
+        ram[CPC_IM1_INTERRUPT_VECTOR_ADDRESS + 2] = (byte) ((CPC_IM1_STUB_TARGET_ADDRESS >> 8) & 0xff);
+        ram[CPC_IM1_STUB_TARGET_ADDRESS] = (byte) Z80_EI_OPCODE;
+        ram[CPC_IM1_STUB_TARGET_ADDRESS + 1] = (byte) Z80_RET_OPCODE;
+
+        // Patch save/load entry points in the SNA RAM image so triggering them returns failure cleanly instead of hanging:
+        patchSaveLoadForSNA(symbolFileName, ram);
+
+        byte[] header = new byte[SNA_HEADER_SIZE];
+        byte[] magic = SNA_MAGIC.getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(magic, 0, header, 0, magic.length);
+
+        header[SNA_OFFSET_VERSION] = (byte) SNA_VERSION;
+
+        // Z80 registers (SP, PC, IM; all others default to 0, including IFF0=IFF1=0 and A=0):
+        header[SNA_OFFSET_SP] = (byte) (STACK_ADDRESS & 0xff);
+        header[SNA_OFFSET_SP + 1] = (byte) ((STACK_ADDRESS >> 8) & 0xff);
+        header[SNA_OFFSET_PC] = (byte) (START_ADDRESS & 0xff);
+        header[SNA_OFFSET_PC + 1] = (byte) ((START_ADDRESS >> 8) & 0xff);
+        header[SNA_OFFSET_IM] = (byte) SNA_DEFAULT_IM;
+
+        // Gate Array (black palette, Mode 0 with lower & upper ROMs disabled, standard RAM mapping):
+        Arrays.fill(header, SNA_OFFSET_GA_PALETTE, SNA_OFFSET_GA_PALETTE + SNA_GA_PALETTE_SIZE, (byte) SNA_GA_INK_BLACK);
+        header[SNA_OFFSET_GA_MULTI_CONFIG] = (byte) SNA_GA_MULTI_CONFIG_MODE0_NO_ROMS;
+        header[SNA_OFFSET_GA_RAM_CONFIG] = (byte) SNA_GA_RAM_CONFIG_STANDARD;
+
+        // CRTC standard 50Hz defaults:
+        for (int i = 0; i < SNA_DEFAULT_CRTC_REGS.length; i++) {
+            header[SNA_OFFSET_CRTC_REGS + i] = (byte) SNA_DEFAULT_CRTC_REGS[i];
+        }
+
+        // PPI 8255 (50Hz Amstrad Port B, Port A/C output & Port B input):
+        header[SNA_OFFSET_PPI_PORT_B] = (byte) SNA_DEFAULT_PPI_PORT_B;
+        header[SNA_OFFSET_PPI_CONTROL] = (byte) SNA_DEFAULT_PPI_CONTROL;
+
+        // PSG (all channels muted until engine sound init):
+        header[SNA_OFFSET_PSG_REGS + SNA_PSG_MIXER_REG] = (byte) SNA_DEFAULT_PSG_MIXER;
+
+        // Memory dump size (KB, little-endian) and CPC model:
+        header[SNA_OFFSET_MEMORY_SIZE] = (byte) (memorySizeKB & 0xff);
+        header[SNA_OFFSET_MEMORY_SIZE + 1] = (byte) ((memorySizeKB >> 8) & 0xff);
+        header[SNA_OFFSET_CPC_TYPE] = (byte) cpcType;
+
+        try (FileOutputStream fos = new FileOutputStream(outputFileName)) {
+            fos.write(header);
+            fos.write(ram);
+        }
+        config.info("PAKETCompiler: generated " + memorySizeKB + "KB SNA snapshot: " + outputFileName);
+    }
+
+
+    private void patchSaveLoadForSNA(String symbolFileName, byte[] ram) throws Exception
+    {
+        try (BufferedReader br = new BufferedReader(new FileReader(symbolFileName))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()) continue;
+                StringTokenizer st = new StringTokenizer(trimmed);
+                if (!st.hasMoreTokens()) continue;
+                String label = st.nextToken();
+                if (label.endsWith(":")) {
+                    label = label.substring(0, label.length() - 1);
+                }
+
+                if (label.equals(SNA_DSK_SETUP_SYMBOL)) {
+                    int addr = getSymbolTableAddress(trimmed);
+                    if (addr >= 0 && addr < ram.length) {
+                        ram[addr] = (byte) Z80_RET_OPCODE;
+                    }
+                    continue;
+                }
+
+                for (String sym : SNA_SAVE_LOAD_FAIL_SYMBOLS) {
+                    if (label.equals(sym)) {
+                        int addr = getSymbolTableAddress(trimmed);
+                        if (addr >= 0 && addr + 1 < ram.length) {
+                            ram[addr] = (byte) Z80_XOR_A_OPCODE;
+                            ram[addr + 1] = (byte) Z80_RET_OPCODE;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
     }
     
     

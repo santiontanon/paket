@@ -40,6 +40,11 @@ public class CPC6128 extends CPC {
     // pages: 0, 1, 4, 5, 6, 7
     
     public final int SAVEGAME_SIZE = 128;  // it's way less than this, but just some safe buffer
+    public static final int RAM_PAGE_SIZE = 16 * 1024;
+    // Byte offsets in the 128KB SNA RAM dump for each 16KB data page (#c0, #c4, #c5, #c6, #c7 -> banks 1, 4, 5, 6, 7):
+    public static final int[] SNA_DATA_PAGE_RAM_OFFSETS = {
+        0x04000, 0x10000, 0x14000, 0x18000, 0x1c000
+    };
     
     int stack_size = 128;
     int max_useable_ram = 0xc000 - stack_size;
@@ -239,6 +244,22 @@ public class CPC6128 extends CPC {
         }
 
         checkDskIsNotTooLarge(dsk_loader_size, PAGE_SIZES);
+
+        // Generate the SNA:
+        if (n_data_pages > SNA_DATA_PAGE_RAM_OFFSETS.length) {
+            throw new Exception("Too many data pages (" + n_data_pages + ") for 128KB SNA snapshot!");
+        }
+        byte[] snaRam = new byte[128 * 1024];
+        int page0MaxLen = RAM_PAGE_SIZE - START_ADDRESS;
+        System.arraycopy(binary, 0, snaRam, START_ADDRESS, Math.min(binary.length, page0MaxLen));
+        for (int p = 0; p < n_data_pages; p++) {
+            int srcOffset = page0MaxLen + p * RAM_PAGE_SIZE;
+            int len = Math.min(RAM_PAGE_SIZE, binary.length - srcOffset);
+            if (len > 0) {
+                System.arraycopy(binary, srcOffset, snaRam, SNA_DATA_PAGE_RAM_OFFSETS[p], len);
+            }
+        }
+        generateSNA(binaryName + ".sna", binaryName + ".sym", 128, SNA_CPC_TYPE_6128, snaRam);
         
         calculateUsedAndFreeSpace(binaryName + ".bin", binaryName + ".sym", this, game);
     }

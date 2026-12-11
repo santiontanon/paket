@@ -132,12 +132,10 @@ ENDIF
 IF MUSIC_USE_INLINE_DRUMS = 1
         call restore_inline_drums
 ENDIF
-        call sound_update_handle_instruments
-
         ld bc, (load_new_song_request)  ; wait if a new song load is pending
         ld a, b
         or c
-        jr nz, sound_update_music_advance_done
+        jr nz, sound_update_pending_load
 
         ld a, (MUSIC_tempo_counter)
         or a
@@ -145,18 +143,30 @@ ENDIF
         push ix
             xor a
             ld (MUSIC_time_step_required), a
+            ld (MUSIC_ch_retriggered), a
             ld hl, (MUSIC_pointer)
             call sound_update_internal
             ld (MUSIC_pointer), hl
 sound_update_internal_finished:  ; play_song / MUSIC_CMD_END jump here
         pop ix
-sound_update_music_advance_done:
+        ld a, (MUSIC_tempo)
+        ld (MUSIC_tempo_counter), a
+        ld a, (MUSIC_current_song)
+        or a
+        jr z, sound_update_music_post
+        ld a, (MUSIC_ch_retriggered)
+        cp #07
+        call nz, sound_update_handle_instruments_row
+        jr sound_update_music_post
+sound_update_pending_load:
+        call sound_update_handle_instruments
         ld a, (MUSIC_tempo)
         ld (MUSIC_tempo_counter), a
         jr sound_update_music_post
 sound_update_skip:
         dec a
         ld (MUSIC_tempo_counter), a
+        call sound_update_handle_instruments
 sound_update_music_post:
 IF MUSIC_USE_INLINE_DRUMS = 1
         call update_inline_drums
@@ -321,24 +331,23 @@ ENDIF
 
 IF MUSIC_USE_GLIDE = 1
 ;-----------------------------------------------
-; Exponential period glide for channel IX:
+; Exponential period glide for channel IX (caller verified a = CH_GLIDE_DIV >= 2):
+; Updates CH_FLAG_GLIDE_BIT in CH_ACTIVE (cleared when converged, set while still gliding).
 ; input:
 ; - hl = target 12-bit period (1 - 4095)
+; - a = glide divisor (2 - 128)
 ; - ix = channel struct
 ; output:
 ; - hl = glided 12-bit period (1 - 4095)
 ; preserves: bc, ix
 apply_glide_ch:
-    ld a, (ix + CH_GLIDE_DIV)
-    cp 2
-    jr c, apply_glide_store
     push bc
         ld c, a
         ld e, (ix + CH_LAST_PERIOD_L)
         ld d, (ix + CH_LAST_PERIOD_H)
         ld a, d
         or e
-        jr z, apply_glide_pop_bc
+        jr z, apply_glide_converged
         push hl
             ex de, hl
             or a
@@ -352,25 +361,30 @@ apply_glide_ch:
             sbc a, h
             ld h, a
             call div_hl16_by_c
+            ld a, h
+            or l
+            jr z, apply_glide_same
             ex de, hl
         pop hl
             or a
             sbc hl, de
-    pop bc
-    jr apply_glide_store
+            jr apply_glide_active
 apply_glide_pos:
             call div_hl16_by_c
+            ld a, h
+            or l
+            jr z, apply_glide_same
         pop de
             add hl, de
+apply_glide_active:
+        set CH_FLAG_GLIDE_BIT, (ix + CH_ACTIVE)
     pop bc
-    jr apply_glide_store
+    ret
 apply_glide_same:
         pop hl
-apply_glide_pop_bc:
+apply_glide_converged:
+        res CH_FLAG_GLIDE_BIT, (ix + CH_ACTIVE)
     pop bc
-apply_glide_store:
-    ld (ix + CH_LAST_PERIOD_L), l
-    ld (ix + CH_LAST_PERIOD_H), h
     ret
 ENDIF
 
@@ -554,10 +568,6 @@ IF MUSIC_USE_HW_ENV = 1
 ; - b = channel (0 - 2)
 ; - ix = channel struct
 ; preserves: bc, ix
-update_hw_env_ch:
-    ld a, (ix + CH_HW_ENV_SHAPE)
-    inc a
-    ret z
 update_hw_env_ch_checked:
     ld hl, PSG_registers + 8
     ld a, b
@@ -621,7 +631,11 @@ ENDIF
     call nz, add_signed_a_to_hl
 ENDIF
 IF MUSIC_USE_GLIDE = 1
-    call apply_glide_ch
+    ld a, (ix + CH_GLIDE_DIV)
+    cp 2
+    call nc, apply_glide_ch
+    ld (ix + CH_LAST_PERIOD_L), l
+    ld (ix + CH_LAST_PERIOD_H), h
 ENDIF
     ex de, hl
     ; fall through into write_psg_ch_period
@@ -690,6 +704,57 @@ add_hl_ch_stride_loop:
 
 
 ;-----------------------------------------------
+; Row-tick wrapper for sound_update_handle_instruments: skips channels retriggered on this row
+; input:
+; - a = 3-bit mask of channels retriggered on this row (0 - 6)
+sound_update_handle_instruments_row:
+    or a
+    jr z, sound_update_handle_instruments
+    ld l, a  ; l = retriggered mask (bits 0 - 2)
+    bit 0, l
+    jr z, sound_update_row_no_ch0
+    ld a, (MUSIC_ch_state + CH_ACTIVE)
+    ld d, a
+    xor a
+    ld (MUSIC_ch_state + CH_ACTIVE), a
+sound_update_row_no_ch0:
+    bit 1, l
+    jr z, sound_update_row_no_ch1
+    ld a, (MUSIC_ch_state + MUSIC_CH_STRUCT_SIZE + CH_ACTIVE)
+    ld e, a
+    xor a
+    ld (MUSIC_ch_state + MUSIC_CH_STRUCT_SIZE + CH_ACTIVE), a
+sound_update_row_no_ch1:
+    bit 2, l
+    jr z, sound_update_row_no_ch2
+    ld a, (MUSIC_ch_state + 2 * MUSIC_CH_STRUCT_SIZE + CH_ACTIVE)
+    ld h, a
+    xor a
+    ld (MUSIC_ch_state + 2 * MUSIC_CH_STRUCT_SIZE + CH_ACTIVE), a
+sound_update_row_no_ch2:
+    push de
+    push hl
+        call sound_update_handle_instruments
+    pop hl
+    pop de
+    bit 0, l
+    jr z, sound_update_row_rest_no_ch0
+    ld a, d
+    ld (MUSIC_ch_state + CH_ACTIVE), a
+sound_update_row_rest_no_ch0:
+    bit 1, l
+    jr z, sound_update_row_rest_no_ch1
+    ld a, e
+    ld (MUSIC_ch_state + MUSIC_CH_STRUCT_SIZE + CH_ACTIVE), a
+sound_update_row_rest_no_ch1:
+    bit 2, l
+    ret z
+    ld a, h
+    ld (MUSIC_ch_state + 2 * MUSIC_CH_STRUCT_SIZE + CH_ACTIVE), a
+    ret
+
+
+;-----------------------------------------------
 ; Per-channel instrument updater (channels 0..2 into PSG_registers)
 sound_update_handle_instruments:
     push ix
@@ -706,7 +771,6 @@ sound_update_handle_ch_check_active:
         ld a, (ix + CH_ACTIVE)
         or a
         jp z, sound_update_handle_ch_next
-        push bc
 IF _MUSIC_USE_PERIOD_DIRTY = 1
             dec a  ; clear bit 0 (CH_FLAG_ACTIVE -> 0 = period_dirty false)
 ENDIF
@@ -860,7 +924,6 @@ ENDIF
             call update_hw_env_ch_checked
 sound_update_handle_ch_done_hw:
 ENDIF
-        pop bc
 sound_update_handle_ch_next:
         inc b
         ld a, b
@@ -1315,16 +1378,18 @@ restore_inline_drums_loop:
         or a
         jr z, restore_inline_drums_ch
         ld (ix + CH_INLINE_PTR_H), 0
-        jr restore_inline_drums_next
+        jr restore_inline_drums_done
 restore_inline_drums_ch:
         call restore_inline_drum_ch_psg
 restore_inline_drums_next:
-        ld de, MUSIC_CH_STRUCT_SIZE
-        add ix, de
         inc b
         ld a, b
         cp 3
-        jr nz, restore_inline_drums_loop
+        jr z, restore_inline_drums_done
+        ld de, MUSIC_CH_STRUCT_SIZE
+        add ix, de
+        jr restore_inline_drums_loop
+restore_inline_drums_done:
     pop ix
     ret
 
@@ -1350,7 +1415,7 @@ update_inline_drums_ch_loop:
         or a
         jr z, update_inline_drums_ch_go
         ld (ix + CH_INLINE_PTR_H), 0
-        jp update_inline_drums_ch_next
+        jp update_inline_drums_ch_done
 update_inline_drums_ch_go:
 IF PKT_IS_MULTIPAGE == 1
         PKT_SET_PAGE SFX_DATA_PAGE
@@ -1381,19 +1446,6 @@ update_inline_drums_b_loop:
         ld e, (hl)
         inc hl
         and #0f
-        cp 4
-        jr nz, update_inline_drums_b_not4
-        ld a, b
-        add a, a
-        jr update_inline_drums_b_write
-update_inline_drums_b_not4:
-        cp 5
-        jr nz, update_inline_drums_b_not5
-        ld a, b
-        add a, a
-        inc a
-        jr update_inline_drums_b_write
-update_inline_drums_b_not5:
         cp 10
         jr nz, update_inline_drums_b_not10
         ld a, b
@@ -1405,11 +1457,12 @@ update_inline_drums_b_not10:
         ld a, (SFX_priority)
         or a
         jr nz, update_inline_drums_b_step
-        ld a, 6
-        jr update_inline_drums_b_write
+        ld a, e
+        ld (PSG_registers + 6), a
+        jr update_inline_drums_b_step
 update_inline_drums_b_not6:
         cp 7
-        jr nz, update_inline_drums_b_write
+        jr nz, update_inline_drums_b_not7
         push hl
             ld a, b
             add a, a
@@ -1432,6 +1485,18 @@ update_inline_drums_b_noi:
             ld (PSG_registers + 7), a
         pop hl
         jr update_inline_drums_b_step
+update_inline_drums_b_not7:
+        cp 4
+        jr nz, update_inline_drums_b_not4
+        ld a, b
+        add a, a
+        jr update_inline_drums_b_write
+update_inline_drums_b_not4:
+        cp 5
+        jr nz, update_inline_drums_b_write
+        ld a, b
+        add a, a
+        inc a
 update_inline_drums_b_write:
         push hl
             ld hl, PSG_registers
@@ -1475,12 +1540,14 @@ ENDIF
         or PSG_MIXER_IO_MASK
         ld (PSG_registers + 7), a
 update_inline_drums_ch_next:
-        ld de, MUSIC_CH_STRUCT_SIZE
-        add ix, de
         inc b
         ld a, b
         cp 3
-        jp nz, update_inline_drums_ch_loop
+        jr z, update_inline_drums_ch_done
+        ld de, MUSIC_CH_STRUCT_SIZE
+        add ix, de
+        jp update_inline_drums_ch_loop
+update_inline_drums_ch_done:
     pop ix
     ret
 ENDIF
@@ -1535,19 +1602,14 @@ IF MUSIC_USE_PORTAMENTO = 1
         jr z, sound_update_PLAY_INSTRUMENT_no_legato
         bit 7, d
         jr z, sound_update_PLAY_INSTRUMENT_no_legato
+        ; True legato slide(N): slide pitch smoothly without re-triggering vol/arp/pitch
+        ; (channel is NOT marked retriggered; sound_update_handle_instruments steps slide & envelopes right after)
         ld a, c
         srl a
         ld e, a
         ld a, d
         and #7f
         call init_portamento_slide
-        call step_portamento_ch
-        ld (ix + CH_BASE_PERIOD_L), l
-        ld (ix + CH_BASE_PERIOD_H), h
-        call apply_and_store_period_ch
-IF MUSIC_USE_HW_ENV = 1
-        call update_hw_env_ch
-ENDIF
         jp sound_update_PLAY_INSTRUMENT_exit
 sound_update_PLAY_INSTRUMENT_no_legato:
         ld a, d
@@ -1555,6 +1617,25 @@ sound_update_PLAY_INSTRUMENT_no_legato:
         ld d, a
         push de
 ENDIF
+        ; Look up instrument descriptor: hl = instrument_descriptor_table + CH_INSTRUMENT * INSTR_DESC_SIZE
+IF (INSTR_DESC_SIZE & (INSTR_DESC_SIZE - 1)) = 0
+        ld l, (ix + CH_INSTRUMENT)
+        ld h, 0
+IF INSTR_DESC_SIZE >= 2
+        add hl, hl
+ENDIF
+IF INSTR_DESC_SIZE >= 4
+        add hl, hl
+ENDIF
+IF INSTR_DESC_SIZE >= 8
+        add hl, hl
+ENDIF
+IF INSTR_DESC_SIZE >= 16
+        add hl, hl
+ENDIF
+        ld de, instrument_descriptor_table
+        add hl, de
+ELSE
         ld hl, instrument_descriptor_table
         ld a, (ix + CH_INSTRUMENT)
         or a
@@ -1565,6 +1646,7 @@ sound_update_PLAY_INSTRUMENT_desc_loop:
         dec a
         jr nz, sound_update_PLAY_INSTRUMENT_desc_loop
 sound_update_PLAY_INSTRUMENT_desc_ok:
+ENDIF
         ; Bulk-copy descriptor into channel struct offsets 0..(INSTR_DESC_SIZE - 1):
         push bc
             push ix
@@ -1573,6 +1655,16 @@ sound_update_PLAY_INSTRUMENT_desc_ok:
             ldir
         pop bc
         ld (ix + CH_ACTIVE), CH_FLAG_ACTIVE
+        ; Mark channel b as retriggered on this row so sound_update_handle_instruments skips it:
+        ld a, b
+        inc a
+        cp 3
+        jr nz, sound_update_PLAY_INSTRUMENT_mark_row
+        inc a  ; 3 -> 4 (bit 2 for ch 2)
+sound_update_PLAY_INSTRUMENT_mark_row:
+        ld hl, MUSIC_ch_retriggered
+        or (hl)
+        ld (hl), a
 IF MUSIC_USE_VOL_SPEED = 1
         ld a, (ix + CH_VOL_SPEED)
         ld (ix + CH_VOL_CNT), a
@@ -1580,13 +1672,6 @@ IF MUSIC_USE_VOL_SPEED = 1
         jr z, sound_update_PLAY_INSTRUMENT_no_vol_spd
         set CH_FLAG_VOL_SPEED_BIT, (ix + CH_ACTIVE)
 sound_update_PLAY_INSTRUMENT_no_vol_spd:
-ENDIF
-IF MUSIC_USE_GLIDE = 1
-        ld a, (ix + CH_GLIDE_DIV)
-        cp 2
-        jr c, sound_update_PLAY_INSTRUMENT_no_glide_flag
-        set CH_FLAG_GLIDE_BIT, (ix + CH_ACTIVE)
-sound_update_PLAY_INSTRUMENT_no_glide_flag:
 ENDIF
 IF MUSIC_USE_ARPEGGIOS = 1
 IF MUSIC_USE_ARP_SPEED = 1
@@ -1599,8 +1684,8 @@ ENDIF
         set CH_FLAG_ARP_BIT, (ix + CH_ACTIVE)
         ld d, a
         ld e, (ix + CH_ARP_PTR_L)
-        call read_env_stream
-        jr nc, sound_update_PLAY_INSTRUMENT_no_arp0
+        ld a, (de)  ; tick 0 is always a data byte
+        inc de
         ld (ix + CH_ARP_PTR_L), e
         ld (ix + CH_ARP_PTR_H), d
         add a, c
@@ -1655,13 +1740,12 @@ IF MUSIC_USE_PITCH_ENV = 1
         or a
         jr z, sound_update_PLAY_INSTRUMENT_no_pitch0
         set CH_FLAG_PITCH_BIT, (ix + CH_ACTIVE)
-        push hl
-            ld d, a
-            ld e, (ix + CH_PITCH_PTR_L)
-            call read_env_stream
-            ld (ix + CH_PITCH_PTR_L), e
-            ld (ix + CH_PITCH_PTR_H), d
-        pop hl
+        ld d, a
+        ld e, (ix + CH_PITCH_PTR_L)
+        ld a, (de)  ; tick 0 is always a data byte
+        inc de
+        ld (ix + CH_PITCH_PTR_L), e
+        ld (ix + CH_PITCH_PTR_H), d
         xor PITCH_OFFSET_BIAS
 IF _MUSIC_USE_PITCH_CACHE = 1
         ld (ix + CH_PITCH_OFF), a
@@ -1687,7 +1771,8 @@ IF MUSIC_USE_MIXER_ENV = 1
         jr z, sound_update_PLAY_INSTRUMENT_mixer_tone
         set CH_FLAG_MIXER_BIT, (ix + CH_ACTIVE)
         ld e, (ix + CH_MIXER_PTR_L)
-        call read_env_stream
+        ld a, (de)  ; tick 0 is always a data byte
+        inc de
         ld (ix + CH_MIXER_PTR_L), e
         ld (ix + CH_MIXER_PTR_H), d
         jr sound_update_PLAY_INSTRUMENT_mixer_apply
@@ -1698,7 +1783,8 @@ sound_update_PLAY_INSTRUMENT_mixer_apply:
 ENDIF
         ld e, (ix + CH_ENV_PTR_L)
         ld d, (ix + CH_ENV_PTR_H)
-        call read_env_stream
+        ld a, (de)  ; tick 0 is always a data byte
+        inc de
         ld (ix + CH_ENV_PTR_L), e
         ld (ix + CH_ENV_PTR_H), d
         call write_psg_ch_vol
@@ -1713,7 +1799,8 @@ IF MUSIC_USE_HW_ENV_OFFSET = 1
         or a
         jr z, sound_update_PLAY_INSTRUMENT_no_hwoff0
         ld e, (ix + CH_HW_ENV_OFF_PTR_L)
-        call read_env_stream
+        ld a, (de)  ; tick 0 is always a data byte
+        inc de
         ld (ix + CH_HW_ENV_OFF_PTR_L), e
         ld (ix + CH_HW_ENV_OFF_PTR_H), d
         xor PITCH_OFFSET_BIAS

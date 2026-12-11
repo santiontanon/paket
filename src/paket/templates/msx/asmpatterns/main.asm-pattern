@@ -204,6 +204,7 @@ MUSIC_repeat_stack:                 ds virtual 4*3
 ENDIF
 SFX_priority:                       ds virtual 1  ; the SFX from the game have more priority than those triggered by music
 MUSIC_time_step_required:           ds virtual 1
+MUSIC_ch_retriggered:               ds virtual 1  ; 3-bit mask of channels retriggered on current row tick
 load_new_song_request:              ds virtual 2
 MUSIC_60hz_counter:                 ds virtual 1
 IF MUSIC_USE_INLINE_DRUMS == 1
