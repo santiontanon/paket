@@ -1,0 +1,275 @@
+instruments-ext:
+dream-velvet-bass	vol=4,7,9,10,10,9,9,8,8,7,7,6,5,4,3,2,1,0	vol_speed=1
+dream-clean-bass	vol=7,11,11,10,9,8,7,6,5,4,3,2,1,0
+dream-pad-maj7	vol=4,6,8,10,11,11,10,10,9,9,8,8,7	arp=0,4,7,11	arp_speed=2
+dream-pad-add9	vol=4,6,8,10,11,11,10,10,9,9,8,8,7	arp=0,4,7,14	arp_speed=2
+dream-pad-min7	vol=4,6,8,10,11,11,10,10,9,9,8,8,7	arp=0,3,7,10	arp_speed=2
+dream-bell-echo	vol=12,10,8,6,4,3,2,1,0,0,0,0,0,0,0,0,8,6,5,3,2,1,0
+dream-glass-lead	vol=4,8,11,11,10,10,9,9,8,7,6,5,4,3,2,1,0	pitch=0,0,0,0,0,0,0,0,1,1,0,-1,-1,0	pitch_repeat=-6
+sw-lead-glide	vol=9,12,13,13,12,12,11,11,10,10,9,9,8,8,7	pitch=0,0,0,0,0,0,0,0,1,1,0,-1,-1,0	pitch_repeat=-6	glide=4
+
+sfx:
+sfx_dream_kick	7=#b8,10=#0c,4=#40,5=#02,skip,10=#0c,4=#00,5=#04,skip,10=#0b,4=#00,5=#06,skip,10=#09,4=#40,5=#08,skip,10=#06,4=#00,5=#0a,skip,10=#03,4=#80,5=#0b,skip,10=#00,7=#b8
+sfx_dream_hat	7=#1c,6=#02,10=#07,skip,10=#04,skip,10=#01,skip,10=#00,7=#38
+sfx_dream_snare	7=#98,10=#0b,6=#07,4=#80,5=#02,skip,7=#1c,6=#06,10=#0a,skip:2,6=#07,10=#08,skip:2,6=#08,10=#05,skip:2,10=#02,skip,10=#00,7=#38
+sfx_sw_tom_hi	7=#98,6=#0a,10=#0e,4=#60,5=#01,skip,7=#b8,10=#0d,4=#c0,5=#01,skip,10=#0b,4=#40,5=#02,skip,10=#09,4=#d0,5=#02,skip,10=#06,4=#60,5=#03,skip,10=#03,4=#00,5=#04,skip,10=#00,7=#b8
+sfx_sw_tom_mid	7=#98,6=#0a,10=#0e,4=#40,5=#02,skip,7=#b8,10=#0d,4=#d0,5=#02,skip,10=#0b,4=#80,5=#03,skip,10=#09,4=#50,5=#04,skip,10=#06,4=#40,5=#05,skip,10=#03,4=#40,5=#06,skip,10=#00,7=#b8
+sfx_sw_tom_low	7=#98,6=#0a,10=#0e,4=#80,5=#03,skip,7=#b8,10=#0d,4=#60,5=#04,skip,10=#0b,4=#80,5=#05,skip,10=#09,4=#c0,5=#06,skip,10=#06,4=#20,5=#08,skip,10=#03,4=#a0,5=#09,skip,10=#00,7=#b8
+
+song:
+volume(14),dream-velvet-bass,sib2	volume(14),dream-pad-maj7,sib3	volume(14),sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+		sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+		
+sib2		sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_snare)
+		
+fa2		sfx(sfx_dream_hat)
+		
+do3	dream-pad-add9,do4	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+		sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+		
+do3		sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_snare)
+		
+sol2		sfx(sfx_dream_hat)
+		
+re3	dream-pad-min7,re4	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+		sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+		
+re3		sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_snare)
+		
+do3		sfx(sfx_dream_hat)
+		
+la2	dream-pad-min7,la3	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+		sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+		
+la2		sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_snare)
+		
+sol2		sfx(sfx_dream_hat)
+		
+sib2	volume(14),dream-bell-echo,fa5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+	re5	sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+	la4	
+sib2		sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_snare)
+		
+fa2	re5	sfx(sfx_dream_hat)
+		
+do3	mi5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+	do5	sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+	sol4	
+do3		sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_snare)
+		
+sol2	mi5	sfx(sfx_dream_hat)
+		
+re3	fa5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+	mi5	sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+	re5	
+re3		sfx(sfx_dream_kick)
+		
+	do5	sfx(sfx_dream_snare)
+		
+do3	la4	sfx(sfx_dream_hat)
+		
+la2	do5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+	mi5	sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+		
+	sol5	sfx(sfx_sw_tom_hi)
+		
+la2		sfx(sfx_sw_tom_mid)
+	la5	
+sol2		sfx(sfx_sw_tom_low)
+		
+dream-clean-bass,sib2	volume(13),dream-glass-lead,la5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+sib2		
+	fa5	sfx(sfx_dream_snare)
+		
+sib2	re5	sfx(sfx_dream_hat)
+		
+		
+		
+sib2	fa5	sfx(sfx_dream_kick)
+		
+	sol5	sfx(sfx_dream_snare)
+		
+fa2	la5	sfx(sfx_dream_hat)
+		
+do3	sol5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+do3		
+	mi5	sfx(sfx_dream_snare)
+		
+do3	do5	sfx(sfx_dream_hat)
+		
+		
+		
+do3	mi5	sfx(sfx_dream_kick)
+		
+	sol5	sfx(sfx_dream_snare)
+		
+sol2	la5	sfx(sfx_dream_hat)
+		
+re3	la5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+re3		
+	sw-lead-glide,fa5	sfx(sfx_dream_snare)
+		
+re3	dream-glass-lead,re5	sfx(sfx_dream_hat)
+		
+		
+		
+re3	do5	sfx(sfx_dream_kick)
+		
+	re5	sfx(sfx_dream_snare)
+		
+do3	fa5	sfx(sfx_dream_hat)
+		
+la2	mi5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+la2		
+	do5	sfx(sfx_dream_snare)
+		
+la2	la4	sfx(sfx_dream_hat)
+		
+		
+		
+la2	do5	sfx(sfx_dream_kick)
+		
+	mi5	sfx(sfx_dream_snare)
+		
+sol2	sol5	sfx(sfx_dream_hat)
+		
+sib2	la5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+sib2		
+	sib5	sfx(sfx_dream_snare)
+		
+sib2	la5	sfx(sfx_dream_hat)
+		
+		
+		
+sib2	fa5	sfx(sfx_dream_kick)
+		
+	re5	sfx(sfx_dream_snare)
+		
+fa2	fa5	sfx(sfx_dream_hat)
+		
+do3	sol5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+do3		
+	la5	sfx(sfx_dream_snare)
+		
+do3	sol5	sfx(sfx_dream_hat)
+		
+		
+		
+do3	mi5	sfx(sfx_dream_kick)
+		
+	do5	sfx(sfx_dream_snare)
+		
+sol2	mi5	sfx(sfx_dream_hat)
+		
+dream-velvet-bass,re3	fa5	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+	mi5	sfx(sfx_dream_snare)
+		
+	re5	sfx(sfx_dream_hat)
+		
+		
+		
+re3	do5	sfx(sfx_dream_kick)
+		
+	re5	sfx(sfx_dream_snare)
+		
+do3		sfx(sfx_dream_hat)
+		
+la2	volume(14),dream-pad-min7,la3	sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_hat)
+		
+		sfx(sfx_dream_snare)
+		
+		sfx(sfx_dream_hat)
+		
+		
+		
+la2		sfx(sfx_dream_kick)
+		
+		sfx(sfx_dream_snare)
+		
+sol2		sfx(sfx_dream_hat)
+		

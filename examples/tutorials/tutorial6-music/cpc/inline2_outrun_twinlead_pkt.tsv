@@ -1,0 +1,269 @@
+instruments-ext:
+sw-lead-vibrato	vol=7,11,13,13,12,12,11,11,10,10,9,9,8,8,7	pitch=0,0,0,0,0,0,0,0,1,1,0,-1,-1,0	pitch_repeat=-6
+dream-clean-bass	vol=7,11,11,10,9,8,7,6,5,4,3,2,1,0
+sw-juno-min	vol=4,7,10,12,12,11,11,10,10,9,9,8,8,7,6	arp=0,3,7,12	arp_speed=1
+sw-juno-maj	vol=4,7,10,12,12,11,11,10,10,9,9,8,8,7,6	arp=0,4,7,12	arp_speed=1
+
+sfx:
+sfx_inline_kick	7=#b8,10=#0f,4=#40,5=#02,skip,10=#0e,4=#20,5=#05,skip,10=#0b,4=#40,5=#08,skip,10=#00
+sfx_inline_hat	7=#1c,6=#01,10=#08,skip,10=#00,7=#38
+sfx_inline_snare	7=#98,10=#0e,6=#05,4=#a0,5=#01,skip,7=#1c,10=#0c,6=#04,skip,10=#07,6=#03,skip,10=#00,7=#38
+sfx_inline_open_hat	7=#1c,6=#01,10=#09,skip,10=#07,skip,6=#02,10=#04,skip,10=#00,7=#38
+
+song:
+volume(14),sw-lead-vibrato,la5	volume(13),dream-clean-bass,drum(sfx_inline_kick),la2	volume(11),sw-juno-min,la3
+	la2	
+	drum(sfx_inline_hat),la2	
+do6		
+	drum(sfx_inline_snare),la2	
+	la2	
+mi6	drum(sfx_inline_hat),la2	
+		
+	drum(sfx_inline_kick),la2	
+	la2	
+re6	drum(sfx_inline_hat),la2	
+		
+do6	drum(sfx_inline_snare),la2	
+	la2	
+si5	drum(sfx_inline_hat),la2	
+		
+la5	drum(sfx_inline_kick),fa2	sw-juno-maj,fa3
+	fa2	
+	drum(sfx_inline_hat),fa2	
+		
+	drum(sfx_inline_snare),fa2	
+	fa2	
+fa5	drum(sfx_inline_hat),fa2	
+		
+la5	drum(sfx_inline_kick),fa2	
+	fa2	
+	drum(sfx_inline_hat),fa2	
+		
+do6	drum(sfx_inline_snare),fa2	
+	fa2	
+	drum(sfx_inline_hat),fa2	
+		
+sol5	drum(sfx_inline_kick),do3	sw-juno-maj,do4
+	do3	
+	drum(sfx_inline_hat),do3	
+do6		
+	drum(sfx_inline_snare),do3	
+	do3	
+mi6	drum(sfx_inline_hat),do3	
+		
+	drum(sfx_inline_kick),do3	
+	do3	
+re6	drum(sfx_inline_hat),do3	
+		
+do6	drum(sfx_inline_snare),do3	
+	do3	
+mi6	drum(sfx_inline_hat),do3	
+		
+re6	drum(sfx_inline_kick),sol2	sw-juno-maj,sol3
+	sol2	
+	drum(sfx_inline_hat),sol2	
+		
+	drum(sfx_inline_snare),sol2	
+	sol2	
+si5	drum(sfx_inline_hat),sol2	
+		
+	drum(sfx_inline_kick),sol2	
+	sol2	
+sol5	drum(sfx_inline_hat),sol2	
+		
+	drum(sfx_inline_snare),sol2	
+	sol2	
+si5	drum(sfx_inline_hat),sol2	
+		
+la5	drum(sfx_inline_kick),la2	sw-juno-min,la3
+	la2	
+	drum(sfx_inline_hat),la2	
+do6		
+	drum(sfx_inline_snare),la2	
+	la2	
+mi6	drum(sfx_inline_hat),la2	
+		
+	drum(sfx_inline_kick),la2	
+	la2	
+sol6	drum(sfx_inline_hat),la2	
+		
+fa6	drum(sfx_inline_snare),la2	
+	la2	
+mi6	drum(sfx_inline_hat),la2	
+		
+do6	drum(sfx_inline_kick),fa2	sw-juno-maj,fa3
+	fa2	
+	drum(sfx_inline_hat),fa2	
+		
+	drum(sfx_inline_snare),fa2	
+	fa2	
+la5	drum(sfx_inline_hat),fa2	
+		
+do6	drum(sfx_inline_kick),fa2	
+	fa2	
+	drum(sfx_inline_hat),fa2	
+		
+fa6	drum(sfx_inline_snare),fa2	
+	fa2	
+	drum(sfx_inline_hat),fa2	
+		
+re6	drum(sfx_inline_kick),re3	sw-juno-min,re4
+	re3	
+	drum(sfx_inline_hat),re3	
+fa6		
+	drum(sfx_inline_snare),re3	
+	re3	
+la6	drum(sfx_inline_hat),re3	
+		
+	drum(sfx_inline_kick),re3	
+	re3	
+sol6	drum(sfx_inline_hat),re3	
+		
+fa6	drum(sfx_inline_snare),re3	
+	re3	
+re6	drum(sfx_inline_hat),re3	
+		
+mi6	drum(sfx_inline_kick),mi2	sw-juno-maj,mi3
+	mi2	
+	drum(sfx_inline_hat),mi2	
+		
+	drum(sfx_inline_snare),mi2	
+	mi2	
+re6	drum(sfx_inline_hat),mi2	
+		
+si5	drum(sfx_inline_kick),mi2	
+	mi2	
+	drum(sfx_inline_hat),mi2	
+		
+sol#5	drum(sfx_inline_snare),mi2	
+	mi2	
+si5	drum(sfx_inline_hat),mi2	
+	drum(sfx_inline_snare)	
+la5	drum(sfx_inline_kick),la2	volume(12),sw-lead-vibrato,mi5
+	la2	
+	drum(sfx_inline_hat),la3	
+do6		la5
+	drum(sfx_inline_snare),la2	
+	la2	
+slide(4),mi6	drum(sfx_inline_open_hat),la3	slide(4),do6
+		
+	drum(sfx_inline_kick),la2	
+	la2	
+re6	drum(sfx_inline_hat),la3	si5
+		
+do6	drum(sfx_inline_snare),la2	la5
+	la2	
+si5	drum(sfx_inline_open_hat),la3	sol5
+		
+la5	drum(sfx_inline_kick),fa2	fa5
+	fa2	
+	drum(sfx_inline_hat),fa3	
+		
+	drum(sfx_inline_snare),fa2	
+	fa2	
+fa5	drum(sfx_inline_open_hat),fa3	do5
+		
+la5	drum(sfx_inline_kick),fa2	fa5
+	fa2	
+	drum(sfx_inline_hat),fa3	
+		
+do6	drum(sfx_inline_snare),fa2	la5
+	fa2	
+	drum(sfx_inline_open_hat),fa3	
+		
+sol5	drum(sfx_inline_kick),do3	mi5
+	do3	
+	drum(sfx_inline_hat),do4	
+do6		sol5
+	drum(sfx_inline_snare),do3	
+	do3	
+slide(4),mi6	drum(sfx_inline_open_hat),do4	slide(4),do6
+		
+	drum(sfx_inline_kick),do3	
+	do3	
+re6	drum(sfx_inline_hat),do4	si5
+		
+do6	drum(sfx_inline_snare),do3	sol5
+	do3	
+mi6	drum(sfx_inline_open_hat),do4	do6
+		
+re6	drum(sfx_inline_kick),sol2	si5
+	sol2	
+	drum(sfx_inline_hat),sol3	
+		
+	drum(sfx_inline_snare),sol2	
+	sol2	
+si5	drum(sfx_inline_open_hat),sol3	sol5
+		
+	drum(sfx_inline_kick),sol2	
+	sol2	
+sol5	drum(sfx_inline_hat),sol3	re5
+		
+	drum(sfx_inline_snare),sol2	
+	sol2	
+si5	drum(sfx_inline_open_hat),sol3	sol5
+		
+la5	drum(sfx_inline_kick),la2	mi5
+	la2	
+	drum(sfx_inline_hat),la3	
+do6		la5
+	drum(sfx_inline_snare),la2	
+	la2	
+slide(4),mi6	drum(sfx_inline_open_hat),la3	slide(4),do6
+		
+	drum(sfx_inline_kick),la2	
+	la2	
+sol6	drum(sfx_inline_hat),la3	mi6
+		
+fa6	drum(sfx_inline_snare),la2	re6
+	la2	
+mi6	drum(sfx_inline_open_hat),la3	do6
+		
+do6	drum(sfx_inline_kick),fa2	la5
+	fa2	
+	drum(sfx_inline_hat),fa3	
+		
+	drum(sfx_inline_snare),fa2	
+	fa2	
+la5	drum(sfx_inline_open_hat),fa3	fa5
+		
+do6	drum(sfx_inline_kick),fa2	la5
+	fa2	
+	drum(sfx_inline_hat),fa3	
+		
+fa6	drum(sfx_inline_snare),fa2	do6
+	fa2	
+	drum(sfx_inline_open_hat),fa3	
+		
+re6	drum(sfx_inline_kick),re3	la5
+	re3	
+	drum(sfx_inline_hat),re4	
+fa6		re6
+	drum(sfx_inline_snare),re3	
+	re3	
+slide(4),la6	drum(sfx_inline_open_hat),re4	slide(4),fa6
+		
+	drum(sfx_inline_kick),re3	
+	re3	
+sol6	drum(sfx_inline_hat),re4	mi6
+		
+fa6	drum(sfx_inline_snare),re3	re6
+	re3	
+re6	drum(sfx_inline_open_hat),re4	la5
+		
+mi6	drum(sfx_inline_kick),mi2	si5
+	mi2	
+	drum(sfx_inline_hat),mi3	
+		
+	drum(sfx_inline_snare),mi2	
+	mi2	
+re6	drum(sfx_inline_open_hat),mi3	si5
+		
+si5	drum(sfx_inline_kick),mi2	sol#5
+	mi2	
+	drum(sfx_inline_hat),mi3	
+		
+sol#5	drum(sfx_inline_snare),mi2	mi5
+	mi2	
+si5	drum(sfx_inline_open_hat),mi3	sol#5
+	drum(sfx_inline_snare)	

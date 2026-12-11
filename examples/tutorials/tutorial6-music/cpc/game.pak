@@ -1,0 +1,281 @@
+# Tutorial 1: Hello world
+
+language("en")
+font("font-thekey.png", 
+     " ¡!¿$&'()?+,-./",
+     "0123456789:;Çüé",
+     "ABCDEFGHIJKLMNO",
+     "PQRSTUVWXYZàçèï",
+     "abcdefghijklmno",
+     "pqrstuvwxyzòáíóú",
+     "ñÑ^_")
+action-names(
+     "Examine ",
+     "Pick up ",
+     "Use ",
+     "Talk to ",
+     "Exit through ",
+     " with ")     
+built-in-texts(
+     "I can't pick that up!",
+     "I can't use that!",
+     "I don't know what to say!",
+     "I already have it!",
+     "I can't reach from here!")
+
+text-area(1, 0, 14, 5)
+game-area(1, 6, 14, 11)
+gui(1, 18, "gui-14.png")
+inventory(10, 2)
+pointers("pointers.png")
+
+
+
+object("button1", "Song 1", "Play or stop Song 1."):
+    state("closed", "front"):
+        image("buttons.png", 0, 0, 32, 16)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 0, 64, 16)
+        selection(box)
+
+object("button2", "Song 2", "Play or stop Song 2."):
+    state("closed", "front"):
+        image("buttons.png", 0, 16, 32, 32)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 16, 64, 32)
+        selection(box)
+
+object("button3", "Song 3", "Play or stop Song 3."):
+    state("closed", "front"):
+        image("buttons.png", 0, 32, 32, 48)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 32, 64, 48)
+        selection(box)
+
+object("button4", "Song 4", "Play or stop Song 4."):
+    state("closed", "front"):
+        image("buttons.png", 0, 48, 32, 64)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 48, 64, 64)
+        selection(box)
+
+object("button5", "Song 5", "Play or stop Song 5."):
+    state("closed", "front"):
+        image("buttons.png", 0, 64, 32, 80)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 64, 64, 80)
+        selection(box)
+
+object("button6", "Song 6", "Play or stop Song 6."):
+    state("closed", "front"):
+        image("buttons.png", 0, 80, 32, 96)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 80, 64, 96)
+        selection(box)
+
+object("button7", "Song 7", "Play or stop Song 7."):
+    state("closed", "front"):
+        image("buttons.png", 0, 96, 32, 112)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 96, 64, 112)
+        selection(box)
+
+object("button8", "Song 8", "Play or stop Song 8."):
+    state("closed", "front"):
+        image("buttons.png", 0, 112, 32, 128)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 112, 64, 128)
+        selection(box)
+
+object("button9", "Song 9", "Play or stop Song 9."):
+    state("closed", "front"):
+        image("buttons.png", 0, 128, 32, 144)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 128, 64, 144)
+        selection(box)
+
+object("button10", "Song 10", "Play or stop Song 10."):
+    state("closed", "front"):
+        image("buttons.png", 0, 144, 32, 160)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 144, 64, 160)
+        selection(box)
+
+object("button11", "Song 11", "Play or stop Song 11."):
+    state("closed", "front"):
+        image("buttons.png", 0, 160, 32, 176)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 160, 64, 176)
+        selection(box)
+
+object("button12", "Song 12", "Play or stop Song 12."):
+    state("closed", "front"):
+        image("buttons.png", 0, 176, 32, 192)
+        selection(box)
+    state("open", "front"):
+        image("buttons.png", 32, 176, 64, 192)
+        selection(box)
+
+
+script("reset-buttons"):
+    change-object-state(1, "closed")
+    change-object-state(2, "closed")
+    change-object-state(3, "closed")
+    change-object-state(4, "closed")
+    change-object-state(5, "closed")
+    change-object-state(6, "closed")
+    change-object-state(7, "closed")
+    change-object-state(8, "closed")
+    change-object-state(9, "closed")
+    change-object-state(10, "closed")
+    change-object-state(11, "closed")
+    change-object-state(12, "closed")
+
+
+room("tutorial", "room14.tmx", 0, 0):
+    default-verb("use")
+
+    repeating-rule use-object(1) && variable-eq(song, 1):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(1, "closed")
+    repeating-rule use-object(1):
+        message("Playing electro1_cyberpunk_club_pkt.tsv: French electro club groove with HW-env offset phased bass & slides, pitch-scoop synth lead, chord stabs, and 4ch inline drums.")
+        play-tsv-song("electro1_cyberpunk_club_pkt.tsv", 5)
+        set-variable(song, 1)
+        call-script("reset-buttons")
+        change-object-state(1, "open")
+
+    repeating-rule use-object(2) && variable-eq(song, 2):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(2, "closed")
+    repeating-rule use-object(2):
+        message("Playing pwm1_c64_demoscene_pkt.tsv: C64 SID-style PWM lead using two slightly detuned channels, vibrato, legato pitch slides, clean bass, and 4ch inline drums.")
+        play-tsv-song("pwm1_c64_demoscene_pkt.tsv", 5)
+        set-variable(song, 2)
+        call-script("reset-buttons")
+        change-object-state(2, "open")
+
+    repeating-rule use-object(3) && variable-eq(song, 3):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(3, "closed")
+    repeating-rule use-object(3):
+        message("Playing citypop1_rhodes_funk_pkt.tsv: City-pop jazz-funk using looping volume envelopes for tremolo Rhodes chords & solo, slap/pop bass, brass, and inline drums.")
+        play-tsv-song("citypop1_rhodes_funk_pkt.tsv", 7)
+        set-variable(song, 3)
+        call-script("reset-buttons")
+        change-object-state(3, "open")
+
+    repeating-rule use-object(4) && variable-eq(song, 4):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(4, "closed")
+    repeating-rule use-object(4):
+        message("Playing wind3_andes_panflute_pkt.tsv: Breathy pan-flute using a brief noise attack, portamento & vibrato, paired with soft charango plucks, clean bass, and inline drums.")
+        play-tsv-song("wind3_andes_panflute_pkt.tsv", 6)
+        set-variable(song, 4)
+        call-script("reset-buttons")
+        change-object-state(4, "open")
+
+    repeating-rule use-object(5) && variable-eq(song, 5):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(5, "closed")
+    repeating-rule use-object(5):
+        message("Playing inline2_outrun_twinlead_pkt.tsv: 80s Outrun synthwave with vibrato leads, legato slides, fast Juno chord arpeggios, driving bass, and 4ch inline drums.")
+        play-tsv-song("inline2_outrun_twinlead_pkt.tsv", 5)
+        set-variable(song, 5)
+        call-script("reset-buttons")
+        change-object-state(5, "open")
+
+    repeating-rule use-object(6) && variable-eq(song, 6):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(6, "closed")
+    repeating-rule use-object(6):
+        message("Playing inline4_trance_4ch_pkt.tsv: 4ch trance illusion: inline kick, clap & hats over chord pads, plus HW-env saw & tri basses, echo plucks, and supersaw lead.")
+        play-tsv-song("inline4_trance_4ch_pkt.tsv", 4)
+        set-variable(song, 6)
+        call-script("reset-buttons")
+        change-object-state(6, "open")
+
+    repeating-rule use-object(7) && variable-eq(song, 7):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(7, "closed")
+    repeating-rule use-object(7):
+        message("Playing inline5_dub_minimal_4ch_v2_pkt.tsv: Berlin minimal dub techno: pure HW-env triangle sub-bass, 3-tap dub-echo chord arps, mod blips, and 4ch inline club drums.")
+        play-tsv-song("inline5_dub_minimal_4ch_v2_pkt.tsv", 5)
+        set-variable(song, 7)
+        call-script("reset-buttons")
+        change-object-state(7, "open")
+
+    repeating-rule use-object(8) && variable-eq(song, 8):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(8, "closed")
+    repeating-rule use-object(8):
+        message("Playing sfx2_progressive_drop_pkt.tsv: EDM drop using noise-sweep risers, downlifters & impacts on the SFX channel, over HW-env saw bass, lush pads, and supersaw lead.")
+        play-tsv-song("sfx2_progressive_drop_pkt.tsv", 5)
+        set-variable(song, 8)
+        call-script("reset-buttons")
+        change-object-state(8, "open")
+
+    repeating-rule use-object(9) && variable-eq(song, 9):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(9, "closed")
+    repeating-rule use-object(9):
+        message("Playing wind1_ocarina_fantasy_pkt.tsv: Fantasy ocarina & pan-flute with noise breath attacks, portamento & vibrato, backed by soft plucks, velvet bass, and light drums.")
+        play-tsv-song("wind1_ocarina_fantasy_pkt.tsv", 6)
+        set-variable(song, 9)
+        call-script("reset-buttons")
+        change-object-state(9, "open")
+
+    repeating-rule use-object(10) && variable-eq(song, 10):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(10, "closed")
+    repeating-rule use-object(10):
+        message("Playing bell_waltz_clocktower_pkt.tsv: 3/4 fairytale waltz using FM celesta & carillon bells (HW-env shimmer), +19 harmonic crystal chimes, and pizzicato bass.")
+        play-tsv-song("bell_waltz_clocktower_pkt.tsv", 10)
+        set-variable(song, 10)
+        call-script("reset-buttons")
+        change-object-state(10, "open")
+
+    repeating-rule use-object(11) && variable-eq(song, 11):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(11, "closed")
+    repeating-rule use-object(11):
+        message("Playing dreamwave2_sunset_pkt.tsv: Chill dreamwave featuring auto-glide & vibrato leads, bell echo, slow maj7/add9 pads, velvet bass, and SFX drums with synth toms.")
+        play-tsv-song("dreamwave2_sunset_pkt.tsv", 7)
+        set-variable(song, 11)
+        call-script("reset-buttons")
+        change-object-state(11, "open")
+
+    repeating-rule use-object(12) && variable-eq(song, 12):
+        stop-song()
+        set-variable(song, 0)
+        change-object-state(12, "closed")
+    repeating-rule use-object(12):
+        message("Playing inline1_dreamwave_4ch_pkt.tsv: 4ch ambient dreamwave: inline drums share the slow chord bed while analog/glass vibrato leads glide over clean bass.")
+        play-tsv-song("inline1_dreamwave_4ch_pkt.tsv", 6)
+        set-variable(song, 12)
+        call-script("reset-buttons")
+        change-object-state(12, "open")
+
+

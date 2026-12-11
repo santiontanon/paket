@@ -1,0 +1,269 @@
+instruments-ext:
+dub-chord-min7	vol=13,11,8,5,3,0,0,0,0,0,0,0,0,0,0,0,0,0,8,6,4,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,5,4,3,2,1,0	arp=0,3,7,10
+dub-chord-min	vol=13,11,8,5,3,0,0,0,0,0,0,0,0,0,0,0,0,0,8,6,4,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,5,4,3,2,1,0	arp=0,3,7
+minimal-sub-bass	vol=15,15,15,15,15,0	mixer=e,e,e,e,e,s	hw_env=tri_down:32
+minimal-mod-blip	vol=13,10,7,4,2,0	pitch=0,2,5,9,14
+
+sfx:
+sfx_inline_kick	7=#b8,10=#0f,4=#40,5=#02,skip,10=#0e,4=#20,5=#05,skip,10=#0b,4=#40,5=#08,skip,10=#00
+sfx_inline_hat	7=#1c,6=#01,10=#08,skip,10=#00,7=#38
+sfx_techno_kick_clap	7=#98,10=#0f,6=#07,4=#d0,5=#01,skip,7=#b8,10=#0f,4=#00,5=#04,skip,7=#1c,6=#06,10=#0e,skip,7=#98,6=#05,10=#0d,4=#c0,5=#06,skip,7=#1c,6=#05,10=#09,skip,6=#04,10=#05,skip,10=#00,7=#b8
+sfx_inline_open_hat	7=#1c,6=#01,10=#09,skip,10=#07,skip,6=#02,10=#04,skip,10=#00,7=#38
+
+song:
+drum(sfx_inline_kick)	volume(15),minimal-sub-bass,do2	volume(13),minimal-mod-blip,do5
+		
+volume(15),dub-chord-min7,do4	do2	drum(sfx_inline_hat)
+drum(sfx_inline_hat)		mib5
+drum(sfx_inline_kick)		
+		
+drum(sfx_inline_hat)	do2	sol5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	
+		sib5
+drum(sfx_inline_hat)	do2	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)		re6
+		
+drum(sfx_inline_hat)	do2	
+drum(sfx_inline_hat)		sol5
+drum(sfx_inline_kick)	do2	
+		
+drum(sfx_inline_hat)	do2	fa5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)		
+		mib5
+dub-chord-min7,do4	do2	drum(sfx_inline_hat)
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	do5
+		
+drum(sfx_inline_hat)	do2	
+drum(sfx_inline_hat)		mib5
+drum(sfx_inline_kick)		
+		
+drum(sfx_inline_hat)	do2	sol5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	lab1	
+		sib5
+dub-chord-min,fa4	lab1	drum(sfx_inline_hat)
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)		re6
+		
+drum(sfx_inline_hat)	lab1	
+drum(sfx_inline_hat)		sol5
+drum(sfx_inline_kick)	lab1	
+		
+drum(sfx_inline_hat)	lab1	fa5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)		
+		mib5
+drum(sfx_inline_hat)	lab1	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	sol1	do5
+		
+drum(sfx_inline_hat)	sol1	
+drum(sfx_inline_hat)		mib5
+drum(sfx_inline_kick)		
+		
+drum(sfx_inline_hat)	sol1	sol5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	sol1	
+		sib5
+dub-chord-min7,sol3	sol1	drum(sfx_inline_hat)
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)		re6
+		
+drum(sfx_inline_hat)	sol2	
+drum(sfx_inline_hat)		sol5
+drum(sfx_inline_kick)	do2	
+		
+dub-chord-min7,do4	do2	fa5
+drum(sfx_inline_hat)		
+drum(sfx_techno_kick_clap)		
+		mib5
+drum(sfx_inline_hat)	do2	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	do5
+		
+drum(sfx_inline_hat)	do2	
+drum(sfx_inline_hat)		mib5
+drum(sfx_techno_kick_clap)		
+		
+drum(sfx_inline_hat)	do2	sol5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	
+		sib5
+drum(sfx_inline_hat)	do2	
+drum(sfx_inline_hat)		
+drum(sfx_techno_kick_clap)		re6
+		
+dub-chord-min7,do4	do2	drum(sfx_inline_hat)
+drum(sfx_inline_hat)		sol5
+drum(sfx_inline_kick)	do2	
+		
+drum(sfx_inline_hat)	do2	fa5
+drum(sfx_inline_hat)		
+drum(sfx_techno_kick_clap)		
+		mib5
+drum(sfx_inline_hat)	do2	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	lab1	do5
+		
+dub-chord-min,fa4	lab1	drum(sfx_inline_hat)
+drum(sfx_inline_hat)		mib5
+drum(sfx_techno_kick_clap)		
+		
+drum(sfx_inline_hat)	lab1	sol5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	lab1	
+		sib5
+drum(sfx_inline_hat)	lab1	
+drum(sfx_inline_hat)		
+drum(sfx_techno_kick_clap)		re6
+		
+drum(sfx_inline_hat)	lab1	
+drum(sfx_inline_hat)		sol5
+drum(sfx_inline_kick)	sol1	
+		
+drum(sfx_inline_hat)	sol1	fa5
+drum(sfx_inline_hat)		
+drum(sfx_techno_kick_clap)		
+		mib5
+drum(sfx_inline_hat)	sol1	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	sol1	do5
+		
+dub-chord-min7,sol3	sol1	drum(sfx_inline_hat)
+drum(sfx_inline_hat)		mib5
+drum(sfx_techno_kick_clap)		
+		
+drum(sfx_inline_hat)	sol2	sol5
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	
+		re6
+dub-chord-min7,do4	do2	drum(sfx_inline_open_hat)
+drum(sfx_inline_hat)	do2	
+drum(sfx_techno_kick_clap)		fa6
+		
+drum(sfx_inline_open_hat)	do2	
+drum(sfx_inline_hat)		mib6
+drum(sfx_inline_kick)	do2	
+		
+drum(sfx_inline_open_hat)	do2	do6
+drum(sfx_inline_hat)	do2	
+drum(sfx_techno_kick_clap)		
+		sib5
+drum(sfx_inline_open_hat)	do2	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	sol5
+		
+drum(sfx_inline_open_hat)	do2	
+drum(sfx_inline_hat)	do2	sib5
+drum(sfx_techno_kick_clap)		minimal-mod-blip,do6
+		
+dub-chord-min7,do4	do2	do6
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	
+		re6
+drum(sfx_inline_open_hat)	do2	
+drum(sfx_inline_hat)	do2	
+drum(sfx_techno_kick_clap)		fa6
+		
+dub-chord-min7,mib4	do2	drum(sfx_inline_open_hat)
+drum(sfx_inline_hat)		mib6
+drum(sfx_inline_kick)	lab1	
+		
+dub-chord-min7,fa4	lab1	do6
+drum(sfx_inline_hat)	lab1	
+drum(sfx_techno_kick_clap)		
+		sib5
+drum(sfx_inline_open_hat)	lab1	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	lab1	sol5
+		
+drum(sfx_inline_open_hat)	lab1	
+drum(sfx_inline_hat)	lab1	sib5
+drum(sfx_techno_kick_clap)		
+		
+drum(sfx_inline_open_hat)	lab1	do6
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	sol1	
+		re6
+drum(sfx_inline_open_hat)	sol1	
+drum(sfx_inline_hat)	sol1	
+drum(sfx_techno_kick_clap)		fa6
+		
+drum(sfx_inline_open_hat)	sol1	
+drum(sfx_inline_hat)		mib6
+drum(sfx_inline_kick)	sol1	
+		
+dub-chord-min7,sol3	sol1	do6
+drum(sfx_inline_hat)	sol1	
+drum(sfx_techno_kick_clap)		minimal-mod-blip,do6
+		sib5
+drum(sfx_inline_open_hat)	sol2	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	sol5
+		
+dub-chord-min7,do4	do2	drum(sfx_inline_open_hat)
+drum(sfx_inline_hat)	do2	sib5
+drum(sfx_techno_kick_clap)		
+		
+drum(sfx_inline_open_hat)	do2	do6
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	
+		re6
+drum(sfx_inline_open_hat)	do2	
+drum(sfx_inline_hat)	do2	
+drum(sfx_techno_kick_clap)		fa6
+		
+drum(sfx_inline_open_hat)	do2	
+drum(sfx_inline_hat)		mib6
+drum(sfx_inline_kick)	do2	
+		
+drum(sfx_inline_open_hat)	do2	do6
+drum(sfx_inline_hat)	do2	
+drum(sfx_techno_kick_clap)		minimal-mod-blip,do6
+		sib5
+dub-chord-min7,do4	do2	drum(sfx_inline_open_hat)
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	do2	sol5
+		
+drum(sfx_inline_open_hat)	do2	
+drum(sfx_inline_hat)	do2	sib5
+drum(sfx_techno_kick_clap)		minimal-mod-blip,do6
+		
+dub-chord-min7,mib4	do2	do6
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	lab1	
+		re6
+dub-chord-min7,fa4	lab1	drum(sfx_inline_open_hat)
+drum(sfx_inline_hat)	lab1	
+drum(sfx_techno_kick_clap)		fa6
+		
+drum(sfx_inline_open_hat)	lab1	
+drum(sfx_inline_hat)		mib6
+drum(sfx_inline_kick)	lab1	
+		
+drum(sfx_inline_open_hat)	lab1	do6
+drum(sfx_inline_hat)	lab1	
+drum(sfx_techno_kick_clap)		
+		sib5
+drum(sfx_inline_open_hat)	lab1	
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	sol1	sol5
+		
+drum(sfx_inline_open_hat)	sol1	
+drum(sfx_inline_hat)	sol1	sib5
+drum(sfx_techno_kick_clap)		minimal-mod-blip,do6
+		
+drum(sfx_inline_open_hat)	sol1	do6
+drum(sfx_inline_hat)		
+drum(sfx_inline_kick)	sol1	
+		re6
+dub-chord-min7,sol3	sol1	drum(sfx_inline_open_hat)
+drum(sfx_inline_hat)	sol1	
+drum(sfx_techno_kick_clap)		fa6
+		
+drum(sfx_inline_open_hat)	sol2	
+drum(sfx_inline_hat)		mib6

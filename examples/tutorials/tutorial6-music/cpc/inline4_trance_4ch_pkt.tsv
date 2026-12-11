@@ -1,0 +1,272 @@
+instruments-ext:
+trance-pluck-echo	vol=13,11,9,7,5,3,1,0,0,0,0,0,0,0,0,7,5,4,2,1,0
+trance-supersaw-lead	vol=13,13,12,12,11,11,10,10,9,9,8,7,6,5,4,3,2,1,0	pitch=0,0,-1,0,0,1	pitch_repeat=-6
+trance-tri-bass	vol=15,15,15,15,0	mixer=e,e,e,e,s	hw_env=tri_down:32
+trance-saw-bass	vol=15,15,15,15,0	mixer=e,e,e,e,s	hw_env=saw_down:16
+dream-clean-bed-min7	vol=3,5,7,8,9,9,9,8,8	arp=0,3,7,10	arp_speed=2
+dream-clean-bed-maj7	vol=3,5,7,8,9,9,9,8,8	arp=0,4,7,11	arp_speed=2
+dream-clean-bed-add9	vol=3,5,7,8,9,9,9,8,8	arp=0,4,7,14	arp_speed=2
+
+sfx:
+sfx_inline_kick	7=#b8,10=#0f,4=#40,5=#02,skip,10=#0e,4=#20,5=#05,skip,10=#0b,4=#40,5=#08,skip,10=#00
+sfx_inline_open_hat	7=#1c,6=#01,10=#09,skip,10=#07,skip,6=#02,10=#04,skip,10=#00,7=#38
+sfx_inline_hat	7=#1c,6=#01,10=#08,skip,10=#00,7=#38
+sfx_techno_kick_clap	7=#98,10=#0f,6=#07,4=#d0,5=#01,skip,7=#b8,10=#0f,4=#00,5=#04,skip,7=#1c,6=#06,10=#0e,skip,7=#98,6=#05,10=#0d,4=#c0,5=#06,skip,7=#1c,6=#05,10=#09,skip,6=#04,10=#05,skip,10=#00,7=#b8
+
+song:
+volume(15),trance-pluck-echo,fa5		volume(13),drum(sfx_inline_kick),dream-clean-bed-min7,fa3
+	volume(15),trance-tri-bass,fa2	
+	fa2	drum(sfx_inline_open_hat)
+lab5	fa2	
+		drum(sfx_inline_kick)
+	fa2	
+do6	fa2	drum(sfx_inline_open_hat)
+	fa2	
+		drum(sfx_inline_kick)
+	fa2	
+mib6	fa2	drum(sfx_inline_open_hat)
+	fa2	
+do6		drum(sfx_inline_kick)
+	fa2	
+	fa2	drum(sfx_inline_open_hat)
+	fa2	
+reb6		drum(sfx_inline_kick),dream-clean-bed-maj7,reb3
+	reb2	
+	reb2	drum(sfx_inline_open_hat)
+do6	reb2	
+		drum(sfx_inline_kick)
+	reb2	
+lab5	reb2	drum(sfx_inline_open_hat)
+	reb2	
+		drum(sfx_inline_kick)
+	reb2	
+fa5	reb2	drum(sfx_inline_open_hat)
+	reb2	
+lab5		drum(sfx_inline_kick)
+	reb2	
+	reb2	drum(sfx_inline_open_hat)
+	reb2	
+do6		drum(sfx_inline_kick),dream-clean-bed-maj7,lab3
+	lab2	
+	lab2	drum(sfx_inline_open_hat)
+mib6	lab2	
+		drum(sfx_inline_kick)
+	lab2	
+fa6	lab2	drum(sfx_inline_open_hat)
+	lab2	
+		drum(sfx_inline_kick)
+	lab2	
+mib6	lab2	drum(sfx_inline_open_hat)
+	lab2	
+do6		drum(sfx_inline_kick)
+	lab2	
+	lab2	drum(sfx_inline_open_hat)
+	lab2	
+sib5		drum(sfx_inline_kick),dream-clean-bed-add9,mib3
+	mib2	
+	mib2	drum(sfx_inline_open_hat)
+do6	mib2	
+		drum(sfx_inline_kick)
+	mib2	
+mib6	mib2	drum(sfx_inline_open_hat)
+	mib2	
+		drum(sfx_inline_kick)
+	mib2	
+sol5	mib2	drum(sfx_inline_open_hat)
+	mib2	
+sib5		drum(sfx_inline_kick)
+	mib2	
+	mib2	drum(sfx_inline_open_hat)
+	mib2	
+fa5		drum(sfx_inline_kick),dream-clean-bed-min7,fa3
+	fa2	
+	fa2	drum(sfx_inline_open_hat)
+lab5	fa2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	fa2	
+do6	fa2	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	fa2	
+fa6	fa2	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+mib6		drum(sfx_inline_kick)
+	fa2	
+	fa2	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+reb6		drum(sfx_inline_kick),dream-clean-bed-maj7,reb3
+	reb2	
+	reb2	drum(sfx_inline_open_hat)
+fa6	reb2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	reb2	
+lab6	reb2	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	reb2	
+fa6	reb2	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+reb6		drum(sfx_inline_kick)
+	reb2	
+	reb2	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+mib6		drum(sfx_inline_kick),dream-clean-bed-maj7,lab3
+	lab2	
+	lab2	drum(sfx_inline_open_hat)
+do6	lab2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	lab2	
+lab5	lab2	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	lab2	
+do6	lab2	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+mib6		drum(sfx_inline_kick)
+	lab2	
+	lab2	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+sol6		drum(sfx_inline_kick),dream-clean-bed-add9,mib3
+	mib2	
+	mib2	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+fa6		drum(sfx_inline_kick)
+	mib2	
+	mib2	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+mib6		drum(sfx_inline_kick)
+	mib2	
+	mib2	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+sib5		drum(sfx_inline_kick)
+	mib2	
+	mib2	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+volume(15),trance-supersaw-lead,fa6		drum(sfx_inline_kick),dream-clean-bed-min7,fa3
+	volume(13),trance-saw-bass,fa2	
+	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	fa2	
+mib6	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	fa2	
+do6	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	fa2	
+lab5	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+reb6		drum(sfx_inline_kick),dream-clean-bed-maj7,reb3
+	reb2	
+	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	reb2	
+do6	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	reb2	
+lab5	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	reb2	
+fa5	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+lab5		drum(sfx_inline_kick),dream-clean-bed-maj7,lab3
+	lab2	
+	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+do6		drum(sfx_techno_kick_clap)
+	lab2	
+	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+slide(5),mib6		drum(sfx_inline_kick)
+	lab2	
+	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	lab2	
+do6	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+sib5		drum(sfx_inline_kick),dream-clean-bed-add9,mib3
+	mib2	
+	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	mib2	
+mib6	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	mib2	
+sol6	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	mib2	
+fa6	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+fa6		drum(sfx_inline_kick),dream-clean-bed-min7,fa3
+	fa2	
+	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	fa2	
+lab6	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	fa2	
+slide(5),sol6	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	fa2	
+fa6	fa3	drum(sfx_inline_open_hat)
+	fa2	drum(sfx_inline_hat)
+reb6		drum(sfx_inline_kick),dream-clean-bed-maj7,reb3
+	reb2	
+	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	reb2	
+fa6	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	reb2	
+mib6	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	reb2	
+reb6	reb3	drum(sfx_inline_open_hat)
+	reb2	drum(sfx_inline_hat)
+do6		drum(sfx_inline_kick),dream-clean-bed-maj7,lab3
+	lab2	
+	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+mib6		drum(sfx_techno_kick_clap)
+	lab2	
+	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+lab6		drum(sfx_inline_kick)
+	lab2	
+	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+sol6		drum(sfx_techno_kick_clap)
+	lab2	
+	lab3	drum(sfx_inline_open_hat)
+	lab2	drum(sfx_inline_hat)
+mib6		drum(sfx_inline_kick),dream-clean-bed-add9,mib3
+	mib2	
+	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	mib2	
+fa6	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+	mib2	
+mib6	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)
+		drum(sfx_techno_kick_clap)
+	mib2	
+do6	mib3	drum(sfx_inline_open_hat)
+	mib2	drum(sfx_inline_hat)

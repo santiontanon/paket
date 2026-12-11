@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" orientation="orthogonal" renderorder="right-down" width="26" height="11" tilewidth="8" tileheight="8" nextobjectid="57">
+ <tileset firstgid="1" name="tiles" tilewidth="8" tileheight="8" tilecount="32" columns="32">
+  <image source="bg-tiles.png" width="256" height="8"/>
+ </tileset>
+ <layer name="background" width="26" height="11">
+  <data encoding="csv">
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7
+</data>
+ </layer>
+ <objectgroup name="objects">
+  <object id="45" name="button1" x="0" y="0" width="64" height="16">
+   <properties>
+    <property name="ID" value="1"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="46" name="button2" x="0" y="24" width="64" height="16">
+   <properties>
+    <property name="ID" value="2"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="47" name="button3" x="0" y="48" width="64" height="16">
+   <properties>
+    <property name="ID" value="3"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="48" name="button4" x="0" y="72" width="64" height="16">
+   <properties>
+    <property name="ID" value="4"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="49" name="button7" x="72" y="48" width="64" height="16">
+   <properties>
+    <property name="ID" value="7"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="50" name="button8" x="72" y="72" width="64" height="16">
+   <properties>
+    <property name="ID" value="8"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="51" name="button5" x="72" y="0" width="64" height="16">
+   <properties>
+    <property name="ID" value="5"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="52" name="button6" x="72" y="24" width="64" height="16">
+   <properties>
+    <property name="ID" value="6"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="53" name="button12" x="144" y="72" width="64" height="16">
+   <properties>
+    <property name="ID" value="12"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="54" name="button11" x="144" y="48" width="64" height="16">
+   <properties>
+    <property name="ID" value="11"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="55" name="button10" x="144" y="24" width="64" height="16">
+   <properties>
+    <property name="ID" value="10"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+  <object id="56" name="button9" x="144" y="0" width="64" height="16">
+   <properties>
+    <property name="ID" value="9"/>
+    <property name="state" value="closed"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

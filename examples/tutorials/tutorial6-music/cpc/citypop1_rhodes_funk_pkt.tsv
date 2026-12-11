@@ -1,0 +1,275 @@
+instruments-ext:
+cp-rhodes-maj7	vol=11,10,9,8,6,7,8,9,10,10,9,8,7,6,-10	arp=0,4,7,11	arp_speed=1
+cp-rhodes-min7	vol=11,10,9,8,6,7,8,9,10,10,9,8,7,6,-10	arp=0,3,7,10	arp_speed=1
+cp-rhodes-dom9	vol=11,10,9,8,6,7,8,9,10,10,9,8,7,6,-10	arp=0,4,10,14	arp_speed=1
+cp-rhodes-lead	vol=13,12,11,10,7,8,9,11,12,12,11,9,8,7,-10	arp=12,0	arp_repeat=-1
+cp-brass-lead	vol=7,11,13,13,12,12,11,11,10,10,9,8,7,6,5,4,2,0	pitch=5,1,0,0,0,0,0,1,1,0,-1,-1,0	pitch_repeat=-6
+cp-brass-stab	vol=9,13,14,12,10,7,4,2,0	pitch=6,2,0
+cp-slap-thumb	vol=14,13,11,10,8,6,4,2,1,0	pitch=-36,-11,-2,0
+cp-slap-pop	vol=14,12,9,6,3,1,0	pitch=-30,-8,-1,0
+cp-finger-bass	vol=13,13,12,11,10,9,8,7,6,5,4,3,2,1,0	pitch=-8,-2,0
+
+sfx:
+sfx_inline_kick	7=#b8,10=#0f,4=#40,5=#02,skip,10=#0e,4=#20,5=#05,skip,10=#0b,4=#40,5=#08,skip,10=#00
+sfx_inline_hat	7=#1c,6=#01,10=#08,skip,10=#00,7=#38
+sfx_inline_snare	7=#98,10=#0e,6=#05,4=#a0,5=#01,skip,7=#1c,10=#0c,6=#04,skip,10=#07,6=#03,skip,10=#00,7=#38
+sfx_inline_open_hat	7=#1c,6=#01,10=#09,skip,10=#07,skip,6=#02,10=#04,skip,10=#00,7=#38
+sfx_inline_clap	7=#1c,6=#06,10=#0d,skip,6=#04,10=#0b,skip,6=#03,10=#07,skip,10=#00,7=#38
+
+song:
+volume(14),cp-rhodes-lead,la5	volume(14),cp-slap-thumb,cp-slap-thumb,sib2	volume(13),drum(sfx_inline_kick),cp-rhodes-maj7,sib3
+		
+		drum(sfx_inline_hat)
+	cp-slap-pop,sib3	
+		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,sib2	drum(sfx_inline_hat)
+		
+mi5	cp-slap-thumb,do3	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,do4	
+		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,sol2	drum(sfx_inline_open_hat)
+	la2	
+do6	cp-slap-thumb,la2	drum(sfx_inline_kick),cp-rhodes-min7,la3
+		
+		drum(sfx_inline_hat)
+	cp-slap-pop,la3	
+la5		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,la2	drum(sfx_inline_hat)
+		
+fa5	cp-slap-thumb,re3	drum(sfx_inline_hat),cp-rhodes-min7,re4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,re4	
+		drum(sfx_inline_snare)
+		
+	cp-slap-thumb,la2	drum(sfx_inline_open_hat)
+	sol2	
+la5	cp-slap-thumb,sol2	drum(sfx_inline_kick),cp-rhodes-min7,sol3
+		
+		drum(sfx_inline_hat)
+sol5	cp-slap-pop,sol3	
+		drum(sfx_inline_snare)
+		
+fa5	cp-slap-thumb,sol2	drum(sfx_inline_hat)
+		
+sol5	cp-slap-thumb,do3	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,do4	
+		drum(sfx_inline_snare)
+		
+la5	cp-slap-thumb,re3	drum(sfx_inline_open_hat)
+	mi3	
+la5	cp-slap-thumb,fa2	drum(sfx_inline_kick),cp-rhodes-maj7,fa3
+		
+		drum(sfx_inline_hat)
+	cp-slap-pop,fa3	
+		drum(sfx_inline_clap)
+		
+sol5	cp-slap-thumb,fa2	drum(sfx_inline_hat)
+		
+fa5	cp-finger-bass,la2	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+	do3	drum(sfx_inline_kick)
+		
+cp-brass-stab,do5	cp-slap-thumb,do3	drum(sfx_inline_snare)
+		
+re5	cp-slap-pop,do4	drum(sfx_inline_open_hat)
+fa5	cp-slap-thumb,la2	
+cp-brass-lead,la5	cp-slap-thumb,sib2	drum(sfx_inline_kick),cp-rhodes-maj7,sib3
+		
+		drum(sfx_inline_hat)
+sol5	cp-slap-pop,sib3	
+		drum(sfx_inline_snare)
+		
+fa5	cp-slap-thumb,sib2	drum(sfx_inline_hat)
+		
+sol5	cp-slap-thumb,do3	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,do4	
+mi5		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,la2	drum(sfx_inline_open_hat)
+	sol2	
+do6	cp-slap-thumb,la2	drum(sfx_inline_kick),cp-rhodes-min7,la3
+		
+		drum(sfx_inline_hat)
+la5	cp-slap-pop,la3	
+		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,la2	drum(sfx_inline_hat)
+		
+fa5	cp-slap-thumb,re3	drum(sfx_inline_hat),cp-rhodes-min7,re4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,re4	
+re5		drum(sfx_inline_snare)
+		
+fa5	cp-slap-thumb,do3	drum(sfx_inline_open_hat)
+	la2	
+sol5	cp-slap-thumb,sol2	drum(sfx_inline_kick),cp-rhodes-min7,sol3
+		
+		drum(sfx_inline_hat)
+fa5	cp-slap-pop,sol3	
+		drum(sfx_inline_snare)
+		
+re5	cp-slap-thumb,sol2	drum(sfx_inline_hat)
+		
+mi5	cp-slap-thumb,la2	drum(sfx_inline_hat),cp-rhodes-dom9,la3
+		
+		drum(sfx_inline_kick)
+sol5	cp-slap-pop,la3	
+		drum(sfx_inline_snare)
+		
+la5	cp-slap-thumb,sol2	drum(sfx_inline_open_hat)
+	mi2	
+la5	cp-slap-thumb,re3	drum(sfx_inline_kick),cp-rhodes-min7,re4
+		
+		drum(sfx_inline_hat)
+	cp-slap-pop,re4	
+fa5		drum(sfx_inline_clap)
+		
+	cp-slap-thumb,do3	drum(sfx_inline_hat)
+		
+cp-brass-stab,sib5	sol2	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+la5	cp-slap-pop,sol3	drum(sfx_inline_kick)
+		
+sol5	cp-slap-thumb,do3	drum(sfx_inline_snare)
+		
+fa5	cp-slap-pop,do4	drum(sfx_inline_open_hat)
+	cp-slap-thumb,la2	
+cp-rhodes-lead,re6	cp-finger-bass,sib2	drum(sfx_inline_kick),cp-rhodes-maj7,sib3
+		
+		
+		
+		drum(sfx_inline_clap)
+		
+do6	fa2	
+		
+do6	la2	cp-rhodes-min7,la3
+		
+		drum(sfx_inline_kick)
+		
+la5		drum(sfx_inline_clap)
+		
+sol5	mi2	
+		
+sib5	sol2	drum(sfx_inline_kick),cp-rhodes-min7,sol3
+		
+		
+		
+		drum(sfx_inline_clap)
+		
+la5	re3	
+		
+sol5	do3	cp-rhodes-dom9,do4
+		
+		drum(sfx_inline_kick)
+		
+	sol2	drum(sfx_inline_clap)
+		
+mi5	la2	
+		
+la5	fa2	drum(sfx_inline_kick),cp-rhodes-maj7,fa3
+		
+		
+		
+	la2	drum(sfx_inline_clap)
+		
+sol5	do3	
+		
+fa5	re3	cp-rhodes-min7,re4
+		
+		drum(sfx_inline_kick)
+		
+sol5	la2	drum(sfx_inline_clap)
+		
+la5	do3	
+		
+sib5	cp-slap-thumb,sol2	drum(sfx_inline_kick),cp-rhodes-min7,sol3
+		
+	sol2	
+	cp-slap-pop,sol3	
+la5		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,la2	
+		
+cp-brass-stab,mi5	do3	drum(sfx_inline_kick),cp-rhodes-dom9,do4
+		
+sol5	cp-slap-pop,do4	drum(sfx_inline_snare)
+	cp-slap-thumb,sib2	
+sib5	do3	drum(sfx_inline_snare)
+		
+la5	cp-slap-pop,re4	drum(sfx_inline_clap)
+sol5	cp-slap-thumb,do3	drum(sfx_inline_snare)
+cp-brass-lead,do6	cp-slap-thumb,sib2	drum(sfx_inline_kick),cp-rhodes-maj7,sib3
+		
+		drum(sfx_inline_hat)
+la5	cp-slap-pop,sib3	
+		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,sib2	drum(sfx_inline_hat)
+		
+la5	cp-slap-thumb,do3	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,do4	
+sol5		drum(sfx_inline_snare)
+		
+mi5	cp-slap-thumb,sol2	drum(sfx_inline_open_hat)
+	la2	
+do6	cp-slap-thumb,la2	drum(sfx_inline_kick),cp-rhodes-min7,la3
+		
+		drum(sfx_inline_hat)
+re6	cp-slap-pop,la3	
+		drum(sfx_inline_snare)
+		
+do6	cp-slap-thumb,la2	drum(sfx_inline_hat)
+		
+la5	cp-slap-thumb,re3	drum(sfx_inline_hat),cp-rhodes-min7,re4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,re4	
+fa5		drum(sfx_inline_snare)
+		
+la5	cp-slap-thumb,do3	drum(sfx_inline_open_hat)
+	la2	
+sib5	cp-slap-thumb,sol2	drum(sfx_inline_kick),cp-rhodes-min7,sol3
+		
+		drum(sfx_inline_hat)
+la5	cp-slap-pop,sol3	
+		drum(sfx_inline_snare)
+		
+sol5	cp-slap-thumb,sol2	drum(sfx_inline_hat)
+		
+cp-rhodes-lead,la5	cp-slap-thumb,do3	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+		drum(sfx_inline_kick)
+	cp-slap-pop,do4	
+sol5		drum(sfx_inline_snare)
+		
+mi5	cp-slap-thumb,re3	drum(sfx_inline_open_hat)
+	mi3	
+cp-rhodes-lead,la5	cp-slap-thumb,fa2	drum(sfx_inline_kick),cp-rhodes-maj7,fa3
+		
+		drum(sfx_inline_hat)
+	cp-slap-pop,fa3	
+		drum(sfx_inline_clap)
+		
+sol5	cp-slap-thumb,fa2	drum(sfx_inline_hat)
+		
+cp-brass-stab,sol5	do3	drum(sfx_inline_hat),cp-rhodes-dom9,do4
+		
+la5	cp-slap-pop,do4	drum(sfx_inline_kick)
+		
+do6	cp-slap-thumb,sol2	drum(sfx_inline_snare)
+		
+la5	la2	drum(sfx_inline_open_hat)
+sol5	do3	

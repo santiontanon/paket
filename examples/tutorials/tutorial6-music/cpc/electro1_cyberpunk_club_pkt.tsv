@@ -1,0 +1,272 @@
+instruments-ext:
+fe-phase-bass	vol=15,15,15,15,11,10,8,5,0	mixer=te,te,te,te,t,t,t,t,s	hw_env=tri_down:32	hw_env_offset=1
+fe-phase-hold	vol=15,15,15,15,15,15,11,11,10,10,9,9,8	mixer=te,te,te,te,te,te,t,t,t,t,t,t,t	hw_env=tri_down:32	hw_env_offset=1
+fe-electro-lead	vol=14,14,13,12,12,11,11,10,10,9,9,8,8,7,7,6,5,4,2,0	pitch=-8,-3,0,0,0,0,0,0,1,1,0,-1,-1,0	pitch_repeat=-6
+fe-funk-stab	vol=14,12,10,7,4,2,0	pitch=-14,-4,0
+fe-chord-min	vol=13,12,11,10,9,8,7,6,5,4,2,0	arp=0,3,7
+fe-chord-maj	vol=13,12,11,10,9,8,7,6,5,4,2,0	arp=0,4,7
+fe-chord-5th	vol=13,12,11,10,9,8,7,6,5,4,2,0	arp=0,7,12
+
+sfx:
+sfx_inline_kick	7=#b8,10=#0f,4=#40,5=#02,skip,10=#0e,4=#20,5=#05,skip,10=#0b,4=#40,5=#08,skip,10=#00
+sfx_inline_hat	7=#1c,6=#01,10=#08,skip,10=#00,7=#38
+sfx_techno_kick_clap	7=#98,10=#0f,6=#07,4=#d0,5=#01,skip,7=#b8,10=#0f,4=#00,5=#04,skip,7=#1c,6=#06,10=#0e,skip,7=#98,6=#05,10=#0d,4=#c0,5=#06,skip,7=#1c,6=#05,10=#09,skip,6=#04,10=#05,skip,10=#00,7=#b8
+sfx_inline_open_hat	7=#1c,6=#01,10=#09,skip,10=#07,skip,6=#02,10=#04,skip,10=#00,7=#38
+
+song:
+volume(14),fe-funk-stab,mi5	volume(15),fe-phase-bass,mi2	volume(14),drum(sfx_inline_kick)
+		fe-chord-min,mi4
+	mi2	drum(sfx_inline_open_hat)
+sol5	mi3	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+		
+mi5	mi2	drum(sfx_inline_open_hat)
+		
+	mi2	drum(sfx_inline_kick)
+		fe-chord-min,mi4
+re5	sol2	drum(sfx_inline_open_hat)
+		drum(sfx_inline_hat)
+mi5	la2	drum(sfx_inline_kick)
+		
+	si2	drum(sfx_inline_open_hat)
+	sol2	
+mi5	mi2	drum(sfx_inline_kick)
+		fe-chord-min,mi4
+	mi2	drum(sfx_inline_open_hat)
+sol5	mi3	drum(sfx_inline_hat)
+		drum(sfx_inline_kick)
+		
+la5	re3	drum(sfx_inline_open_hat)
+		
+sol5	mi2	drum(sfx_inline_kick)
+		fe-chord-min,mi4
+	mi3	drum(sfx_inline_open_hat)
+fa#5		drum(sfx_inline_hat)
+	re3	drum(sfx_inline_kick)
+		
+mi5	do3	drum(sfx_inline_open_hat)
+	si2	
+mi5	do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+	do3	drum(sfx_inline_open_hat)
+sol5	do4	
+		drum(sfx_techno_kick_clap)
+		
+mi5	do3	drum(sfx_inline_open_hat)
+		
+	do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+do5	sol2	drum(sfx_inline_open_hat)
+		
+re5	la2	drum(sfx_techno_kick_clap)
+		
+mi5	si2	drum(sfx_inline_open_hat)
+	do3	drum(sfx_inline_hat)
+fa#5	re3	drum(sfx_inline_kick)
+		fe-chord-maj,re4
+	re3	drum(sfx_inline_open_hat)
+la5	la2	
+		drum(sfx_techno_kick_clap)
+		
+fa#5	re3	drum(sfx_inline_open_hat)
+		
+fe-electro-lead,fa#5	si2	drum(sfx_inline_kick)
+		fe-chord-5th,si3
+	si2	drum(sfx_inline_open_hat)
+		
+si4	fe-phase-hold,si2	drum(sfx_techno_kick_clap)
+		
+re5	slide(4),re3	drum(sfx_inline_open_hat)
+		drum(sfx_inline_hat)
+fe-electro-lead,mi5	fe-phase-bass,mi2	drum(sfx_inline_kick)
+		fe-chord-min,mi4
+	mi2	drum(sfx_inline_open_hat)
+sol5	mi3	
+		drum(sfx_techno_kick_clap)
+		
+fa#5	mi2	drum(sfx_inline_open_hat)
+		
+	mi2	drum(sfx_inline_kick)
+		fe-chord-min,mi4
+mi5	sol2	drum(sfx_inline_open_hat)
+		
+re5	la2	drum(sfx_techno_kick_clap)
+		
+si4	si2	drum(sfx_inline_open_hat)
+	sol2	drum(sfx_inline_hat)
+re5	sol2	drum(sfx_inline_kick)
+		fe-chord-maj,sol4
+	sol2	drum(sfx_inline_open_hat)
+sol5	sol3	
+		drum(sfx_techno_kick_clap)
+		
+la5	sol2	drum(sfx_inline_open_hat)
+		
+	sol2	drum(sfx_inline_kick)
+		fe-chord-maj,sol4
+sol5	la2	drum(sfx_inline_open_hat)
+		
+fa#5	si2	drum(sfx_techno_kick_clap)
+		
+re5	la2	drum(sfx_inline_open_hat)
+	sol2	drum(sfx_inline_hat)
+mi5	do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+	do3	drum(sfx_inline_open_hat)
+sol5	do4	
+		drum(sfx_techno_kick_clap)
+		
+mi5	do3	drum(sfx_inline_open_hat)
+		
+do5	do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+re5	sol2	drum(sfx_inline_open_hat)
+		
+mi5	la2	drum(sfx_techno_kick_clap)
+		
+sol5	si2	drum(sfx_inline_open_hat)
+	do3	drum(sfx_inline_hat)
+fa#5	re3	drum(sfx_inline_kick)
+		fe-chord-maj,re4
+	re3	drum(sfx_inline_open_hat)
+	fa#3	
+la5		drum(sfx_techno_kick_clap)
+		
+	re3	drum(sfx_inline_open_hat)
+		
+fa#5	si2	drum(sfx_inline_kick)
+		fe-chord-5th,si3
+	si2	drum(sfx_inline_open_hat)
+re5		
+	fe-phase-hold,si2	drum(sfx_techno_kick_clap)
+		
+si4	slide(4),fa#2	drum(sfx_inline_open_hat)
+		drum(sfx_inline_hat)
+fe-funk-stab,si4	fe-phase-hold,mi2	drum(sfx_inline_kick)
+		fe-chord-min,mi4
+mi5		
+		
+sol5		
+		
+fa#5	slide(3),sol2	drum(sfx_inline_hat)
+		
+mi5		drum(sfx_inline_kick)
+		fe-chord-maj,sol4
+sol5		
+		
+si5	fe-phase-bass,la2	
+		
+la5	si2	drum(sfx_inline_hat)
+		
+sol5	fe-phase-hold,do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+mi5		
+		
+do5		
+		
+mi5	slide(3),si2	drum(sfx_inline_hat)
+		
+fa#5		drum(sfx_inline_kick)
+		fe-chord-5th,si3
+re5		
+		
+si4	fe-phase-bass,la2	
+		
+re5	sol2	drum(sfx_inline_hat)
+		
+fe-electro-lead,mi5	fe-phase-bass,do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+	do3	drum(sfx_inline_open_hat)
+		
+sol5	do3	drum(sfx_inline_kick)
+		
+	do3	drum(sfx_inline_open_hat)
+		
+fa#5	re3	drum(sfx_inline_kick)
+		fe-chord-maj,re4
+	re3	drum(sfx_inline_open_hat)
+		
+la5	re3	drum(sfx_inline_kick)
+		
+	re3	drum(sfx_inline_open_hat)
+		
+sol5	mi3	drum(sfx_inline_kick)
+		fe-chord-min,mi4
+	mi3	drum(sfx_inline_kick)
+		
+la5	mi3	drum(sfx_techno_kick_clap)
+		
+	re3	drum(sfx_inline_kick)
+		
+si5	si2	drum(sfx_techno_kick_clap)
+	si2	
+	si2	drum(sfx_techno_kick_clap)
+la5	si2	
+	fe-phase-hold,si2	drum(sfx_techno_kick_clap)
+sol5		
+	slide(2),mi2	drum(sfx_inline_open_hat)
+fa#5		
+fe-electro-lead,si5	fe-phase-bass,mi2	drum(sfx_inline_kick)
+		fe-chord-5th,mi4
+	mi2	drum(sfx_inline_open_hat)
+sol5	mi3	
+		drum(sfx_techno_kick_clap)
+		
+la5	mi2	drum(sfx_inline_open_hat)
+		
+	mi2	drum(sfx_inline_kick)
+		fe-chord-5th,mi4
+sol5	sol2	drum(sfx_inline_open_hat)
+		
+mi5	la2	drum(sfx_techno_kick_clap)
+		
+sol5	si2	drum(sfx_inline_open_hat)
+	re3	drum(sfx_inline_hat)
+la5	sol2	drum(sfx_inline_kick)
+		fe-chord-maj,sol4
+	sol2	drum(sfx_inline_open_hat)
+si5	sol3	
+		drum(sfx_techno_kick_clap)
+		
+si5	sol2	drum(sfx_inline_open_hat)
+		
+la5	sol2	drum(sfx_inline_kick)
+		fe-chord-maj,sol4
+sol5	si2	drum(sfx_inline_open_hat)
+		
+la5	re3	drum(sfx_techno_kick_clap)
+		
+sol5	si2	drum(sfx_inline_open_hat)
+	la2	drum(sfx_inline_hat)
+sol5	do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+	do3	drum(sfx_inline_open_hat)
+mi5	do4	
+		drum(sfx_techno_kick_clap)
+		
+sol5	do3	drum(sfx_inline_open_hat)
+		
+la5	do3	drum(sfx_inline_kick)
+		fe-chord-maj,do4
+sol5	mi3	drum(sfx_inline_open_hat)
+		
+mi5	re3	drum(sfx_techno_kick_clap)
+		
+re5	do3	drum(sfx_inline_open_hat)
+	si2	drum(sfx_inline_hat)
+fa#5	re3	drum(sfx_inline_kick)
+		fe-chord-maj,re4
+	re3	drum(sfx_inline_open_hat)
+la5	fa#3	
+		drum(sfx_techno_kick_clap)
+		
+fa#5	re3	drum(sfx_inline_open_hat)
+		
+fe-funk-stab,re5	si2	drum(sfx_inline_kick)
+		fe-chord-5th,si3
+fa#5	si2	drum(sfx_inline_open_hat)
+		
+la5	fe-phase-bass,re3	drum(sfx_techno_kick_clap)
+		
+sol5	do3	drum(sfx_inline_open_hat)
+fa#5	si2	drum(sfx_inline_hat)

@@ -1,0 +1,199 @@
+instruments-ext:
+cw-celesta-bell	vol=14,12,11,10,9,8,7,6,5,4,3,2,1,0	vol_speed=1	arp=12,0	arp_repeat=-1	mixer=t,te,te,t	hw_env=tri_down:22
+cw-carillon-bell	vol=14,13,12,11,10,9,8,7,6,5,4,3,2,1,0	vol_speed=2	arp=12,0	arp_repeat=-1	pitch=0,0,0,0,1,0,0,0,0,-1	pitch_repeat=-10	mixer=t,te,te,te,t	hw_env=tri_down:22
+cw-crystal-chime	vol=11,10,9,8,7,6,5,4,3,2,1,0	vol_speed=1	arp=19,0	arp_repeat=-1
+cw-pizz-bass	vol=11,12,11,10,9,8,7,6,5,4,3,2,1,0	vol_speed=1
+
+song:
+volume(14),cw-celesta-bell,la5	volume(13),cw-pizz-bass,re3	volume(12),cw-crystal-chime
+		
+		fa4
+		
+fa5	la3	la4
+sol5		re5
+la5	do#3	
+		
+		mi4
+sol5		
+mi5	la3	la4
+		do#5
+fa5	do3	
+		
+		fa4
+		
+re5	la3	la4
+mi5		re5
+fa5	si2	
+		
+		re4
+mi5		
+re5	sol3	sol4
+		si4
+re5	sib2	
+		
+fa5		re4
+		
+sib5	fa3	fa4
+		sib4
+la5	sol2	
+		
+sol5		re4
+		
+fa5	re3	sol4
+		sib4
+sol5	mi2	
+		
+		sol4
+fa5		
+mi5	sib2	sib4
+		re5
+mi5	la2	
+		
+		mi4
+	do#3	la4
+la4	mi3	sol4
+		do#5
+re5	re3	
+		
+fa5		fa4
+		re5
+la5	la3	la4
+		fa5
+sib5	sol2	
+		
+		re4
+la5		sib4
+sol5	re3	sol4
+		re5
+sol5	do3	
+		
+sib5		mi4
+		sib4
+do6	sol3	sol4
+		do5
+la5	fa2	
+		
+		fa4
+		do5
+fa5	do3	la4
+sol5		fa5
+la5	sib2	
+		
+sib5		fa4
+		re5
+re6	fa3	sib4
+		fa5
+do6	sol2	
+		
+sib5		re4
+		sib4
+la5	re3	sol4
+		re5
+sol5	la2	
+		
+fa5		mi4
+		do#5
+mi5	mi3	sol4
+		mi5
+re5	re3	
+		
+	la2	fa4
+		
+	re2	la4
+		re5
+cw-carillon-bell,re6	sib2	
+		fa4
+	fa3	sib4
+		re5
+do6	sib3	fa5
+		re5
+do6	do3	
+		sol4
+	sol3	do5
+		mi5
+sib5	do4	sol5
+		mi5
+do6	la2	
+		mi4
+	mi3	la4
+		do5
+la5	la3	mi5
+		do5
+la5	re3	
+		fa4
+	la3	la4
+		re5
+fa5	re4	fa5
+		re5
+sib5	sol2	
+		re4
+la5	re3	sol4
+		sib4
+sol5	sol3	re5
+		sib4
+sol5	do3	
+		mi4
+la5	sol3	sol4
+		sib4
+sib5	sib3	do5
+		sib4
+la5	fa2	
+		fa4
+	do3	la4
+		do5
+do6	fa3	fa5
+		do5
+do#6	la2	
+		mi4
+	mi3	sol4
+sib5		do#5
+la5	la3	mi5
+		sol5
+cw-celesta-bell,re6	re3	
+		
+		fa4
+		re5
+la5	la3	la4
+sib5		fa5
+do#6	do#3	
+		
+		mi4
+sib5		do#5
+la5	la3	la4
+		mi5
+re6	do3	
+		
+		fa4
+		re5
+la5	la3	la4
+sol5		fa5
+fa5	si2	
+		
+		re4
+mi5		si4
+re5	sol3	sol4
+		re5
+re6	sib2	
+		
+do6		re4
+		sib4
+sib5	fa3	fa4
+		re5
+sib5	sol2	
+		
+la5		re4
+		sib4
+sol5	re3	sol4
+		re5
+la5	la2	
+		
+sol5		mi4
+	sol2	do#5
+mi5	mi2	sol4
+		mi5
+re5	re2	
+		fa4
+	la2	la4
+		re5
+	re3	fa5
+		la5
