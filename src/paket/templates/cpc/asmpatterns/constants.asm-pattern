@@ -61,6 +61,7 @@ INVENTORY_ROWS:                 equ {INVENTORY_ROWS}
 GUI_START_X:                    equ {GUI_START_X}
 GUI_START_Y:                    equ {GUI_START_Y}
 GAME_AREA_HEIGHT_IN_TILES:      equ {GAME_AREA_HEIGHT_IN_TILES}
+RENDER_ITEMS_WITH_TRANSPARENCY: equ {RENDER_ITEMS_WITH_TRANSPARENCY}
 IF STOP_EARLY_WHEN_WALKING == 1
 PLAYER_MOVE_TO_OBJECT_SLACK:    equ 5  ; player will stop this many pixels before reaching an object's center X position
 ENDIF

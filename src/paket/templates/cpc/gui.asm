@@ -121,7 +121,11 @@ draw_gui_inventory_loop_found_line:
             add hl, bc
             ex de, hl  ; de = ptr where to draw the item
             ld bc, 4 + INVENTORY_SPRITE_HEIGHT*256  ; sprite dimensions
+IF RENDER_ITEMS_WITH_TRANSPARENCY = 1
+            call draw_sprite_variable_size_to_screen
+ELSE
             call draw_sprite_variable_size_to_screen_no_transparency
+ENDIF
 draw_gui_inventory_loop_skip_item:
         pop bc
         jr draw_gui_inventory_loop_no_item_no_pop_af

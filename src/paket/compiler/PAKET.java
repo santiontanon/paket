@@ -56,7 +56,7 @@ public class PAKET {
         PAKETConfig config = new PAKETConfig();
 
         if (args.length < 4) {
-            config.info("PAKET (Point And Klick Engine Tool) Compiler v1.3.0");
+            config.info("PAKET (Point And Klick Engine Tool) Compiler v1.3.1");
             config.info("Santiago (Popolon) Ontañón (2019-2026)\n");
             config.info("Usage:");
             config.info("  java -jar PAKET.jar [game definition file] [platform] [language] [destination folder] [options]\n");
@@ -84,7 +84,8 @@ public class PAKET {
             config.info("    -partial-localization: use this flag if the localization file for the language you are compiling for only specifies changes for a subset of text strings, instead of all of them. By default, if a text string is missing in the localization file, compilation will stop with an error.");
             config.info("    -page0-data [amount]: [cpc6128/msxmegarom platforms only] In some platforms, by default, the compiler uses RAM/MegaROM page 0 for code only, but there might be space left (it is hard to determine how much before compiling the game, hence no data is allocated there by default). If you set this to > 0, the compiler will try to use that space if there are any blocks that fit.");
             config.info("    -rle-ls: (CPC only flag) use RLE to encode the loading screens in the .cdt and .dsk files so that they use less space.");
-            
+            config.info("    -transparent-items: (CPC only flag) assume items have transparent pixels (off by default to save CPU).");
+                        
             System.exit(1);
         }
         
@@ -168,6 +169,8 @@ public class PAKET {
                 i++;
             } else if (args[i].equals("-rle-ls")) {
                 config.use_rle_for_loading_screens = true;
+            } else if (args[i].equals("-transparent-items")) {
+                config.render_items_with_transparency = true;
             } else {
                 throw new Exception("Unrecognized flag " + args[i]);
             }

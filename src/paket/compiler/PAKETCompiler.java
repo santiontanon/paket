@@ -254,6 +254,7 @@ public class PAKETCompiler {
         assemblerVariables.put("PLAYER_WALK_RIGHT_SPEED", ""+(game.playerWalkAnimationSpeeds[PAKObjectType.DIRECTION_RIGHT]));
         assemblerVariables.put("PLAYER_WALK_UP_SPEED", ""+(game.playerWalkAnimationSpeeds[PAKObjectType.DIRECTION_BACK]));
         assemblerVariables.put("PLAYER_WALK_DOWN_SPEED", ""+(game.playerWalkAnimationSpeeds[PAKObjectType.DIRECTION_FRONT]));
+        assemblerVariables.put("RENDER_ITEMS_WITH_TRANSPARENCY", config.render_items_with_transparency ? "1":"0");
         
         assemblerVariables.put("PLAYER_OBJECT_ID", ""+config.playerObjectId);
         if (game.resetPlayerStateDirection == null) {

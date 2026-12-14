@@ -41,6 +41,7 @@ public class PAKETConfig {
     public int roomsPerBank = 1;
     public boolean attemptToSplitSongs = true;
     public boolean use_rle_for_loading_screens = false;  // CPC-only flag
+    public boolean render_items_with_transparency = false; // CPC-only flag
     
     public int playerObjectId = 63;
     public String guiFileName = "gui.png";
