@@ -21,7 +21,6 @@ public class PAKETConfig {
 
     public int compressor = COMPRESSOR_ZX0;
     public boolean run_mdl_optimizers = true;
-//    public boolean run_mdl_optimizers = false;
     public String mdlLoggerFlag = "-diggest";    
     public boolean printStackTrace = false;
     

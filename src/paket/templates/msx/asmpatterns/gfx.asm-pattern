@@ -294,11 +294,11 @@ ENDIF
 
                     ld a, (next_tile_idx)
                     push af
-                        add a, a
-                        add a, a
                         exx
                             ld h, 0
                             ld l, a
+                            add hl, hl
+                            add hl, hl
                             add hl, hl
                             add hl, hl  ; * 16
 IF MSX_TILES_PER_ENGINE_TILE == 2

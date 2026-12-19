@@ -56,7 +56,7 @@ public class PAKET {
         PAKETConfig config = new PAKETConfig();
 
         if (args.length < 4) {
-            config.info("PAKET (Point And Klick Engine Tool) Compiler v1.3.1");
+            config.info("PAKET (Point And Klick Engine Tool) Compiler v1.3.2");
             config.info("Santiago (Popolon) Ontañón (2019-2026)\n");
             config.info("Usage:");
             config.info("  java -jar PAKET.jar [game definition file] [platform] [language] [destination folder] [options]\n");
@@ -77,6 +77,7 @@ public class PAKET {
             config.info("    -room-opt [number]: sets the number of optimization passes over room banks (default 0). If rooms-per-bank == 1, this parameter has no effect. The larger, the better optimization achieved (diminishing returns with more iterations).");
             config.info("    -tile-opt [number]: sets the number of optimization passes over tile banks (default 0). The larger, the better optimization achieved (diminishing returns with more iterations).");
             config.info("    -no-song-opt: deactivates song splitting optimization (see documentation).");
+            config.info("    -no-mdl-opt: deactivates MDL assembler optimizations.");
             config.info("    -text-bank-size [number]: size of each text bank (default 512). Larger means better compression, but slower to get text during gameplay. Set the right balance.");
             config.info("    -objects-per-bank [number]: sets the number of object to compress per bank (default 4). Find a tradeoff that minimizes space in your game (4 tends to work well).");
             config.info("    -rooms-per-bank [number]: sets the number of rooms to compress per bank (default 1). Only 1 and 2 are supported values for now (find the best for your game).");
@@ -136,6 +137,8 @@ public class PAKET {
                 i++;
             } else if (args[i].equals("-no-song-opt")) {
                 config.attemptToSplitSongs = false;
+            } else if (args[i].equals("-no-mdl-opt")) {
+                config.run_mdl_optimizers = false;
             } else if (args[i].equals("-text-bank-size") && i+1<args.length) {
                 config.maxTextBankSize = Integer.parseInt(args[i+1]);
                 i++;
