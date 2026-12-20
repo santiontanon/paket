@@ -1,4 +1,4 @@
-# PAKET (Point And Klick Engine Tool) Compiler v1.0
+# PAKET (Point And Klick Engine Tool) Compiler v1.3.3
 
 PAKET is hand-coded (no AI used to create this tool).
 
