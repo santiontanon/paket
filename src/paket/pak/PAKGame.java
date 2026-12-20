@@ -8,6 +8,9 @@ import java.util.HashMap;
 import java.util.List;
 import paket.compiler.PAKETConfig;
 import paket.compiler.TileBankSet;
+import paket.pak.PAKDialogue.PAKDialogueState;
+import paket.pak.PAKRule.PAKScript;
+import paket.pak.PAKRule.PAKTrigger;
 import paket.platforms.Platform;
 import paket.text.PAKFont;
 import paket.util.Pair;
@@ -210,6 +213,65 @@ public class PAKGame {
     }
     
     
+    public List<PAKTrigger> getAllTriggers()
+    {
+        List<PAKTrigger> l = new ArrayList<>();
+        for(PAKRule r:itemRules) {
+            l.addAll(r.triggers);
+        }
+        for(PAKRule r:onRoomLoadRules) {
+            l.addAll(r.triggers);
+        }
+        for(PAKRule r:onRoomStartRules) {
+            l.addAll(r.triggers);
+        }
+        for(Pair<String, PAKRule> tmp:scripts) {
+            l.addAll(tmp.m_b.triggers);
+        }
+        for(PAKRoom r:rooms) {
+            for(PAKRule rule:r.rules) {
+                l.addAll(rule.triggers);
+            }
+            for(PAKRule rule:r.onLoadRules) {
+                l.addAll(rule.triggers);
+            }
+        }        
+        return l;
+    }    
+    
+    
+    public List<PAKScript> getAllScripts()
+    {
+        List<PAKScript> l = new ArrayList<>();
+        for(PAKRule r:itemRules) {
+            l.addAll(r.scripts);
+        }
+        for(PAKRule r:onRoomLoadRules) {
+            l.addAll(r.scripts);
+        }
+        for(PAKRule r:onRoomStartRules) {
+            l.addAll(r.scripts);
+        }
+        for(Pair<String, PAKRule> tmp:scripts) {
+            l.addAll(tmp.m_b.scripts);
+        }
+        for(PAKRoom r:rooms) {
+            for(PAKRule rule:r.rules) {
+                l.addAll(rule.scripts);
+            }
+            for(PAKRule rule:r.onLoadRules) {
+                l.addAll(rule.scripts);
+            }
+        }
+        for(PAKDialogue dialogue:dialogues) {
+            for(PAKDialogueState state:dialogue.states) {
+                l.addAll(state.scripts);
+            }
+        }        
+        return l;
+    }
+    
+    
     public List<PAKRule> getAllScriptsAndRules()
     {
         List<PAKRule> l = new ArrayList<>();
@@ -226,7 +288,7 @@ public class PAKGame {
             for(PAKRule rule:r.onLoadRules) {
                 l.add(rule);
             }
-        }
+        }                
         return l;
     }
         

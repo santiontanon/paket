@@ -1606,11 +1606,11 @@ public class PAKETCompiler {
     
     public void skipUnusedDialogues(PAKGame game, PAKETConfig config) {
         List<PAKDialogue> notFound = new ArrayList<>();
-        List<PAKRule> allRules = game.getAllScriptsAndRules();
+        List<PAKScript> allScripts = game.getAllScripts();
         for(PAKDialogue dialogue:game.dialogues) {
             boolean found = false;
-            for(PAKRule r:allRules) {
-                if (this.ruleCallsDialogue(r, dialogue)) {
+            for(PAKScript s:allScripts) {
+                if (this.scriptCallsDialogue(s, dialogue)) {
                     found = true;
                     break;
                 }
@@ -1624,15 +1624,7 @@ public class PAKETCompiler {
             config.warn("Dialogue '"+dialogue.ID+"' is unused in any script!");
         }
     }
-    
-    
-    public boolean ruleCallsDialogue(PAKRule r, PAKDialogue dialogue) {
-        for(PAKScript s:r.scripts) {
-            if (scriptCallsDialogue(s, dialogue)) return true;
-        }
-        return false;        
-    }
-    
+        
     
     public boolean scriptCallsDialogue(PAKScript s, PAKDialogue dialogue) {
         if (s.type == PAKRule.SCRIPT_START_DIALOGUE) {
@@ -1656,11 +1648,11 @@ public class PAKETCompiler {
     
     public void skipUnusedScripts(PAKGame game, PAKETConfig config) {
         List<Pair<String, PAKRule>> notFound = new ArrayList<>();
-        List<PAKRule> allRules = game.getAllScriptsAndRules();
+        List<PAKScript> allScripts = game.getAllScripts();
         for(Pair<String, PAKRule> script:game.scripts) {
             boolean found = false;
-            for(PAKRule r:allRules) {
-                if (this.ruleCallsScript(r, script.m_a)) {
+            for(PAKScript s:allScripts) {
+                if (this.scriptCallsScript(s, script.m_a)) {
                     found = true;
                     break;
                 }
@@ -1673,14 +1665,6 @@ public class PAKETCompiler {
             game.scripts.remove(script);
             config.warn("Script '"+script.m_a+"' is unused in any script!");
         }
-    }
-
-
-    public boolean ruleCallsScript(PAKRule r, String scriptName) {
-        for(PAKScript s:r.scripts) {
-            if (scriptCallsScript(s, scriptName)) return true;
-        }
-        return false;        
     }
     
     
@@ -1702,7 +1686,7 @@ public class PAKETCompiler {
         }
         return false;        
     }    
-    
+        
     
     public static void instantiateAsmPatternFromPath(String patternFilename, String outputFilename, List<String> dataFolders, HashMap<String, String> variables, Platform platform, PAKETConfig config) throws Exception
     {

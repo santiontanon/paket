@@ -167,28 +167,24 @@ public class PasswordGameSaves {
                     possibleValues.add(0);
                 }
                 // Iterate through all game scripts, trying to find variable possible values:
-                for(PAKRule r:game.getAllScriptsAndRules()) {
-                    if (r.triggers != null) {
-                        for(PAKTrigger t:r.triggers) {
-                            if (t.type == PAKRule.TRIGGER_VARIABLE_EQ &&
-                                t.value1 == idx) {
-                                if (!possibleValues.contains(t.value2)) {
-                                    possibleValues.add(t.value2);
-                                }
-                            }
+                for(PAKTrigger t:game.getAllTriggers()) {
+                    if (t.type == PAKRule.TRIGGER_VARIABLE_EQ &&
+                        t.value1 == idx) {
+                        if (!possibleValues.contains(t.value2)) {
+                            possibleValues.add(t.value2);
                         }
                     }
-                    for(PAKScript s:r.scripts) {
-                        if (s.type == PAKRule.SCRIPT_SET_VARIABLE &&
-                            s.ID == idx) {
-                            if (!possibleValues.contains(s.value)) {
-                                possibleValues.add(s.value);
-                            }
-                        } else if ((s.type == PAKRule.SCRIPT_INC_VARIABLE ||
-                                    s.type == PAKRule.SCRIPT_DEC_VARIABLE) &&
-                                   s.ID == idx) {
-                            throw new Exception("Variable '" + variable + "' needs its range defined with a 'variable-range' command.");
+                }
+                for(PAKScript s:game.getAllScripts()) {
+                    if (s.type == PAKRule.SCRIPT_SET_VARIABLE &&
+                        s.ID == idx) {
+                        if (!possibleValues.contains(s.value)) {
+                            possibleValues.add(s.value);
                         }
+                    } else if ((s.type == PAKRule.SCRIPT_INC_VARIABLE ||
+                                s.type == PAKRule.SCRIPT_DEC_VARIABLE) &&
+                               s.ID == idx) {
+                        throw new Exception("Variable '" + variable + "' needs its range defined with a 'variable-range' command.");
                     }
                 }    
                 config.info("PasswordGameSaves: Variable '"+ variable + "' possible values: " + possibleValues);
@@ -213,11 +209,9 @@ public class PasswordGameSaves {
         // Current song/tempo:
         int n_songs = game.songs.size();
         int max_tempo = 1;
-        for(PAKRule r:game.getAllScriptsAndRules()) {
-            for(PAKScript s:r.scripts) {
-                if (s.type == PAKRule.SCRIPT_PLAY_TSV_SONG) {
-                    if (s.songTempo > max_tempo) max_tempo = s.songTempo;
-                }
+        for(PAKScript s:game.getAllScripts()) {
+            if (s.type == PAKRule.SCRIPT_PLAY_TSV_SONG) {
+                if (s.songTempo > max_tempo) max_tempo = s.songTempo;
             }
         }
         n_bits_for_song = nBitsForValue(n_songs + 1);

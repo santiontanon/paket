@@ -1322,11 +1322,11 @@ public class PAKET {
             t = tokenizer.nextToken();
             while(t.type == Token.TOKEN_TYPE_ALPHANUMERIC_SYMBOL) {
                 if (t.value.equals("rule")) {
-                    PAKRule rule = parseRule(tokenizer, platform, game, config);
+                    PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                     room.rules.add(rule);
 
                 } else if (t.value.equals("persistent-rule")) {
-                    PAKRule rule = parseRule(tokenizer, platform, game, config);
+                    PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                     if (rule.triggerConnective == PAKRule.CONNECTIVE_OR) {
                         throw new Exception("persistent-rule cannot have an || connective in its trigger in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
                     }
@@ -1340,7 +1340,7 @@ public class PAKET {
                         expectSpecificToken(tokenizer, ":", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
 
                         // Parse the persistent part:
-                        persistentScripts = parseRuleScripts(tokenizer, platform, game, config);
+                        persistentScripts = parseRuleScripts(tokenizer, false, platform, game, config);
                     } else {
                         tokenizer.unread(t);
                     }
@@ -1364,15 +1364,15 @@ public class PAKET {
                         room.onLoadRules.add(rule2);
                     }
                 } else if (t.value.equals("repeating-rule")) {
-                    PAKRule rule = parseRule(tokenizer, platform, game, config);
+                    PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                     rule.repeat = true;
                     room.rules.add(rule);
                 } else if (t.value.equals("on-room-load-rule")) {
-                    PAKRule rule = parseRule(tokenizer, platform, game, config);
+                    PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                     room.onLoadRules.add(rule);
 
                 } else if (t.value.equals("on-room-start-rule")) {
-                    PAKRule rule = parseRule(tokenizer, platform, game, config);
+                    PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                     room.onStartRules.add(rule);
 
                 } else if (t.value.equals("default-verb")) {
@@ -1477,11 +1477,11 @@ public class PAKET {
         Token t = tokenizer.nextToken();
         while(t.type == Token.TOKEN_TYPE_ALPHANUMERIC_SYMBOL) {
             if (t.value.equals("rule")) {
-                PAKRule rule = parseRule(tokenizer, platform, game, config);
+                PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                 rules.add(rule);
                 
             } else if (t.value.equals("repeating-rule")) {
-                PAKRule rule = parseRule(tokenizer, platform, game, config);
+                PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                 rule.repeat = true;
                 rules.add(rule);
                 
@@ -1496,12 +1496,12 @@ public class PAKET {
     }
     
     
-    public PAKRule parseRule(PAKETTokenizer tokenizer, Platform platform, PAKGame game, PAKETConfig config) throws Exception
+    public PAKRule parseRule(PAKETTokenizer tokenizer, boolean allowDialogueScripts, Platform platform, PAKGame game, PAKETConfig config) throws Exception
     {
         PAKRule r = new PAKRule();
 
         Pair<List<PAKTrigger>,Integer> triggersAndConnective = parseRuleTriggers(tokenizer, game);
-        List<PAKScript> scripts = parseRuleScripts(tokenizer, platform, game, config);
+        List<PAKScript> scripts = parseRuleScripts(tokenizer, allowDialogueScripts, platform, game, config);
         r.triggers.addAll(triggersAndConnective.m_a);
         r.triggerConnective = triggersAndConnective.m_b;
         r.scripts.addAll(scripts);
@@ -1728,7 +1728,7 @@ public class PAKET {
     }
     
     
-    public List<PAKScript> parseRuleScripts(PAKETTokenizer tokenizer, Platform platform, PAKGame game, PAKETConfig config) throws Exception
+    public List<PAKScript> parseRuleScripts(PAKETTokenizer tokenizer, boolean allowDialogueScripts, Platform platform, PAKGame game, PAKETConfig config) throws Exception
     {
         List<PAKScript> scripts = new ArrayList<>();
         
@@ -1970,12 +1970,12 @@ public class PAKET {
                         if (triggersAndConnective.m_b == PAKRule.CONNECTIVE_OR) {
                             s.type = PAKRule.SCRIPT_IFOR_THEN_ELSE;
                         }
-                        s.then_scripts = parseRuleScripts(tokenizer, platform, game, config);
+                        s.then_scripts = parseRuleScripts(tokenizer, allowDialogueScripts, platform, game, config);
                         s.else_scripts = new ArrayList<>();
                         t = expectSpecificToken(tokenizer, null, Token.TOKEN_TYPE_ALPHANUMERIC_SYMBOL);
                         if (t.value.equals("else")) {
                             expectSpecificToken(tokenizer, ":", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
-                            s.else_scripts = parseRuleScripts(tokenizer, platform, game, config);
+                            s.else_scripts = parseRuleScripts(tokenizer, allowDialogueScripts, platform, game, config);
                             t = expectSpecificToken(tokenizer, null, Token.TOKEN_TYPE_ALPHANUMERIC_SYMBOL);
                         }
                         if (t == null || !t.value.equals("endif")) {
@@ -1987,6 +1987,9 @@ public class PAKET {
                     
                 case "add-dialogue-option":
                     {
+                        if (!allowDialogueScripts) {
+                            throw new Exception("'add-dialogue-option' can only be used inside of a dialogue, but found in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                        }
                         PAKScript s = new PAKScript(PAKRule.SCRIPT_ADD_DIALOGUE_OPTION);
                         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
                         t = tokenizer.nextToken();
@@ -2019,6 +2022,9 @@ public class PAKET {
                     
                 case "goto-dialogue-state":
                     {
+                        if (!allowDialogueScripts) {
+                            throw new Exception("'goto-dialogue-state' can only be used inside of a dialogue, but found in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                        }
                         PAKScript s = new PAKScript(PAKRule.SCRIPT_GOTO_DIALOGUE_STATE);
                         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
                         t = tokenizer.nextToken();
@@ -2047,6 +2053,9 @@ public class PAKET {
                     
                 case "scrolling-message":
                     {
+                        if (!allowDialogueScripts) {
+                            throw new Exception("'scrolling-message' can only be used inside of a dialogue, but found in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                        }
                         PAKScript s = new PAKScript(PAKRule.SCRIPT_SCROLLING_MESSAGE);
                         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
                         t = expectSpecificToken(tokenizer, null, Token.TOKEN_TYPE_STRING);
@@ -2059,6 +2068,9 @@ public class PAKET {
                     
                 case "scrolling-message-pause":
                     {
+                        if (!allowDialogueScripts) {
+                            throw new Exception("'scrolling-message-pause' can only be used inside of a dialogue, but found in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                        }                        
                         PAKScript s = new PAKScript(PAKRule.SCRIPT_SCROLLING_MESSAGE);
                         expectSpecificToken(tokenizer, "(", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
                         t = expectSpecificToken(tokenizer, null, Token.TOKEN_TYPE_STRING);
@@ -2909,20 +2921,20 @@ public class PAKET {
                     t = tokenizer.nextToken();
                 }
             } else if (t.value.equals("rule")) {
-                PAKRule rule = parseRule(tokenizer, platform, game, config);
+                PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                 ot.rules.add(rule);
 
             } else if (t.value.equals("repeating-rule")) {
-                PAKRule rule = parseRule(tokenizer, platform, game, config);
+                PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                 rule.repeat = true;
                 ot.rules.add(rule);
 
             } else if (t.value.equals("on-room-load-rule")) {
-                PAKRule rule = parseRule(tokenizer, platform, game, config);
+                PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                 ot.onRoomLoadRules.add(rule);
 
             } else if (t.value.equals("on-room-start-rule")) {
-                PAKRule rule = parseRule(tokenizer, platform, game, config);
+                PAKRule rule = parseRule(tokenizer, false, platform, game, config);
                 ot.onRoomStartRules.add(rule);
             } else {
                 break;
@@ -2951,7 +2963,7 @@ public class PAKET {
             int state_ID = Integer.parseInt(t.value);
             PAKDialogueState s = new PAKDialogueState(state_ID);
             expectSpecificToken(tokenizer, ":", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
-            s.scripts = parseRuleScripts(tokenizer, platform, game, config);
+            s.scripts = parseRuleScripts(tokenizer, true, platform, game, config);
             d.states.add(s);
             if (!tokenizer.hasMoreTokens()) {
                 game.dialogues.add(d);
@@ -3115,7 +3127,7 @@ public class PAKET {
         String scriptName = t.value;
         expectSpecificToken(tokenizer, ")", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
         expectSpecificToken(tokenizer, ":", Token.TOKEN_TYPE_PRIMITIVE_SYMBOL);
-        List<PAKScript> scripts = parseRuleScripts(tokenizer, platform, game, config);
+        List<PAKScript> scripts = parseRuleScripts(tokenizer, true, platform, game, config);
         
         // We will store as a rule with no triggers:
         PAKRule r = new PAKRule();
