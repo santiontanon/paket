@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import paket.compiler.PAKETConfig;
+import paket.platforms.MSX;
 import paket.platforms.Platform;
 import paket.util.Pair;
 
@@ -721,6 +722,9 @@ public class PAKRule {
                 
                 case SCRIPT_SET_PALETTE:
                 {
+                    if (platform instanceof MSX) {
+                        throw new Exception("'set-palette' is not a valid command on MSX platforms!");
+                    }
                     int paletteID = platform.getPaletteID(paletteToSet);
                     if (paletteID < 0) {
                         throw new Exception("Error getting palette ID for palette " + paletteToSet);

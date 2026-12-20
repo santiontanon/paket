@@ -146,7 +146,7 @@ public abstract class Platform {
     public abstract void generateColorPalettes(PAKGame game, HashMap<String, String> assemblerVariables) throws Exception;
     public abstract List<Integer> getBasePalette();
     public abstract List<Integer> getPalette(String paletteName);
-    public abstract int getPaletteID(String paletteName);
+    public abstract int getPaletteID(String paletteName) throws Exception;
     
     // Adds colors from a given image to the base palette. It will error out, if
     // the base palette grows beyond the palette limit of the given platform.

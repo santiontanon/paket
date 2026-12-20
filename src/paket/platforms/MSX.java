@@ -129,7 +129,7 @@ public class MSX extends Platform {
     public int getPaletteID(String paletteName) {
         return -1;
     }
-
+    
     @Override
     public void addToBasePalette(String imageFileName) throws Exception {
     }

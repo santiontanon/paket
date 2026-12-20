@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.StringTokenizer;
 import javax.imageio.ImageIO;
@@ -225,10 +226,17 @@ public class CPC extends Platform {
     
     
     @Override    
-    public int getPaletteID(String paletteName)
+    public int getPaletteID(String paletteName) throws Exception
     {
+        if (!paletteNamesToIDs.containsKey(paletteName)) {
+            String message = "Cannot find palette with name '"+paletteName+"' defined palettes are:";
+            for(String palette:paletteNamesToIDs.keySet()) {
+                message += "\n'" + palette + "'";
+            }
+            throw new Exception(message);
+        }
         return paletteNamesToIDs.get(paletteName);
-    }    
+    }
 
     
     @Override

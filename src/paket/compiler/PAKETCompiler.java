@@ -86,7 +86,9 @@ public class PAKETCompiler {
             passwordManager.init();
         }
         
-        objectTypes.addAll(game.objectTypesHash.values());
+        skipUnusedObjects(game, config);
+        
+        objectTypes.addAll(game.objectTypesHash.values());        
         
         // Get the player height:
         getPlayerObjectProperties(game, config);
@@ -1573,6 +1575,33 @@ public class PAKETCompiler {
     }
 
 
+    public void skipUnusedObjects(PAKGame game, PAKETConfig config) {
+        List<String> notFound = new ArrayList<>();
+        for(String objectName:game.objectTypesHash.keySet()) {
+            PAKObjectType type = game.objectTypesHash.get(objectName);
+            boolean found = false;
+            for (PAKRoom room : game.rooms) {
+                for (PAKObject o : room.objects) {
+                    if (o.type == type) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) {
+                    break;
+                }
+            }
+            if (!found) {
+                notFound.add(objectName);
+            }
+        }
+        for(String objectName:notFound) {
+            game.objectTypesHash.remove(objectName);
+            config.warn("Object type 'objectName' is unused in any room!");
+        }
+    }
+
+    
     public static void instantiateAsmPatternFromPath(String patternFilename, String outputFilename, List<String> dataFolders, HashMap<String, String> variables, Platform platform, PAKETConfig config) throws Exception
     {
         String inputFilePath = PAKET.getFileName(patternFilename, dataFolders, config);
