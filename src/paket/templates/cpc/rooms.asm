@@ -458,7 +458,7 @@ draw_room_dirty_columns:
         jr z, draw_room_dirty_columns_skip
         call draw_room_dirty_columns_internal
     pop hl
-    jp (hl)
+    jp (hl)  ; mdl:jumptable additional_assembler_functions
 draw_room_dirty_columns_skip:
     pop hl
     ret
@@ -475,7 +475,7 @@ IF SCRIPT_CUSTOM_ASSEMBLER_ROOM_DRAW_USED == 1
     push hl
         call draw_room_internal
     pop hl
-    jp (hl)
+    jp (hl)  ; mdl:jumptable additional_assembler_functions
 ENDIF
 
 

@@ -110,7 +110,7 @@ public class PAKGame {
     public List<Integer> tileBankSizes = null;
     public List<Integer> objectTypeBankSizes = null;
     public List<Integer> roomBankSizes = null;
-    public List<Integer> cutsceneSizes = null;
+    public List<Integer> cutsceneSizes = null;  // in bytes
     public int gui_compressed_size = 0;
     public int sfx_data_size = 0;
     public int song_data_size = 0;
@@ -235,6 +235,9 @@ public class PAKGame {
             for(PAKRule rule:r.onLoadRules) {
                 l.addAll(rule.triggers);
             }
+            for(PAKRule rule:r.onStartRules) {
+                l.addAll(rule.triggers);
+            }
         }        
         return l;
     }    
@@ -262,6 +265,9 @@ public class PAKGame {
             for(PAKRule rule:r.onLoadRules) {
                 l.addAll(rule.scripts);
             }
+            for(PAKRule rule:r.onStartRules) {
+                l.addAll(rule.scripts);
+            }
         }
         for(PAKDialogue dialogue:dialogues) {
             for(PAKDialogueState state:dialogue.states) {
@@ -286,6 +292,9 @@ public class PAKGame {
                 l.add(rule);
             }
             for(PAKRule rule:r.onLoadRules) {
+                l.add(rule);
+            }
+            for(PAKRule rule:r.onStartRules) {
                 l.add(rule);
             }
         }                

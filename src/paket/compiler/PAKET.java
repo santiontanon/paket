@@ -56,7 +56,7 @@ public class PAKET {
         PAKETConfig config = new PAKETConfig();
 
         if (args.length < 4) {
-            config.info("PAKET (Point And Klick Engine Tool) Compiler v1.3.2");
+            config.info("PAKET (Point And Klick Engine Tool) Compiler v1.3.3");
             config.info("Santiago (Popolon) Ontañón (2019-2026)\n");
             config.info("Usage:");
             config.info("  java -jar PAKET.jar [game definition file] [platform] [language] [destination folder] [options]\n");
@@ -2354,6 +2354,9 @@ public class PAKET {
                         s.x2 = 0;  // short-hand for "whole width"
                         s.y2 = to;
                         s.imageToDraw = imageToDraw;
+                        if (s.y1 >= s.y2) {
+                            throw new Exception("y1 >= y2 in 'draw-cutscene-image-horizontal-section' in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                        }
                         scripts.add(s);
                     }
                     break;
@@ -2389,6 +2392,12 @@ public class PAKET {
                         s.y1 = y1;
                         s.x2 = x2;
                         s.y2 = y2;
+                        if (s.x1 >= s.x2) {
+                            throw new Exception("x1 >= x2 in 'draw-cutscene-image-rectangle' in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                        }
+                        if (s.y1 >= s.y2) {
+                            throw new Exception("y1 >= y2 in 'draw-cutscene-image-rectangle' in " + tokenizer.currentFile + " line " + tokenizer.getCurrentLine());
+                        }
                         s.imageToDraw = imageToDraw;
                         scripts.add(s);
                     }

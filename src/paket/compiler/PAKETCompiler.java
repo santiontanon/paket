@@ -90,6 +90,9 @@ public class PAKETCompiler {
         skipUnusedDialogues(game, config);
         skipUnusedScripts(game, config);
         
+        // Check draw-cutscene bounds:
+        checkDrawCutsceneBounds(game, platform, config);
+        
         objectTypes.addAll(game.objectTypesHash.values());        
         
         // Get the player height:
@@ -1685,7 +1688,49 @@ public class PAKETCompiler {
             }
         }
         return false;        
-    }    
+    }
+    
+    
+    public void checkDrawCutsceneBounds(PAKGame game, Platform platform, PAKETConfig config) throws Exception
+    {
+        for(PAKScript s:game.getAllScripts()) {
+            if (s.type == PAKRule.SCRIPT_DRAW_CUTSCENE_IMAGE) {
+                
+                PAKCutsceneImage cs = null;
+                for(PAKCutsceneImage cs2:game.cutsceneImages) {
+                    if (cs2.name.equals(s.imageToDraw)) {
+                        cs = cs2;
+                        break;
+                    }
+                }
+                if (cs == null) {
+                    throw new Exception("Undefined cutscene image '"+s.imageToDraw+"'.");
+                }
+                
+                int x1 = s.x;
+                if (s.x1 >= 0) x1 += s.x1;
+                int y1 = s.y;
+                if (s.y1 >= 0) y1 += s.y1;
+                int x2 = s.x + cs.width;
+                if (s.x2 >= 0) x2 = x1 + (s.x2 - s.x1);
+//                int y2 = s.y + cs.height;
+//                if (s.y2 >= 0) y2 = y1 + (s.y2 - s.y1);
+                
+                if (s.x2 > cs.width) {
+                    throw new Exception("Horizontal bounds specified for cutscene '" + cs.name + "' are larger than the cutscene itself.");
+                }
+                if (s.y2 > cs.height) {
+                    throw new Exception("Vertical bounds specified for cutscene '" + cs.name + "' are larger than the cutscene itself.");
+                }
+                if (x2 > platform.GAME_AREA_DIMENSIONS[2]) {
+                    throw new Exception("Drawing cutscene '" + cs.name + "' overflows the game area from the right " + x2 + " vs " + platform.GAME_AREA_DIMENSIONS[2] + ", this will likely cause the engine to crash.");
+                }
+//                if (y2 > platform.GAME_AREA_DIMENSIONS[3]) {
+//                    throw new Exception("Drawing cutscene '" + cs.name + "' overflows the game area from below " + y2 + " vs " + platform.GAME_AREA_DIMENSIONS[3] + ", this will likely cause the engine to crash.");
+//                }
+            }
+        }
+    }
         
     
     public static void instantiateAsmPatternFromPath(String patternFilename, String outputFilename, List<String> dataFolders, HashMap<String, String> variables, Platform platform, PAKETConfig config) throws Exception
