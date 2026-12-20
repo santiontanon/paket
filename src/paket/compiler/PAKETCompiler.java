@@ -87,6 +87,8 @@ public class PAKETCompiler {
         }
         
         skipUnusedObjects(game, config);
+        skipUnusedDialogues(game, config);
+        skipUnusedScripts(game, config);
         
         objectTypes.addAll(game.objectTypesHash.values());        
         
@@ -1597,10 +1599,110 @@ public class PAKETCompiler {
         }
         for(String objectName:notFound) {
             game.objectTypesHash.remove(objectName);
-            config.warn("Object type 'objectName' is unused in any room!");
+            config.warn("Object type '"+objectName+"' is unused in any room!");
         }
     }
 
+    
+    public void skipUnusedDialogues(PAKGame game, PAKETConfig config) {
+        List<PAKDialogue> notFound = new ArrayList<>();
+        List<PAKRule> allRules = game.getAllScriptsAndRules();
+        for(PAKDialogue dialogue:game.dialogues) {
+            boolean found = false;
+            for(PAKRule r:allRules) {
+                if (this.ruleCallsDialogue(r, dialogue)) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                notFound.add(dialogue);
+            }
+        }
+        for(PAKDialogue dialogue:notFound) {
+            game.dialogues.remove(dialogue);
+            config.warn("Dialogue '"+dialogue.ID+"' is unused in any script!");
+        }
+    }
+    
+    
+    public boolean ruleCallsDialogue(PAKRule r, PAKDialogue dialogue) {
+        for(PAKScript s:r.scripts) {
+            if (scriptCallsDialogue(s, dialogue)) return true;
+        }
+        return false;        
+    }
+    
+    
+    public boolean scriptCallsDialogue(PAKScript s, PAKDialogue dialogue) {
+        if (s.type == PAKRule.SCRIPT_START_DIALOGUE) {
+            if (dialogue.ID.equals(s.dialogue)) {
+                return true;
+            }
+        }
+        if (s.then_scripts != null) {
+            for(PAKScript s2:s.then_scripts) {
+                if (scriptCallsDialogue(s2, dialogue)) return true;
+            }
+        }
+        if (s.else_scripts != null) {
+            for(PAKScript s2:s.else_scripts) {
+                if (scriptCallsDialogue(s2, dialogue)) return true;
+            }
+        }
+        return false;        
+    }    
+    
+    
+    public void skipUnusedScripts(PAKGame game, PAKETConfig config) {
+        List<Pair<String, PAKRule>> notFound = new ArrayList<>();
+        List<PAKRule> allRules = game.getAllScriptsAndRules();
+        for(Pair<String, PAKRule> script:game.scripts) {
+            boolean found = false;
+            for(PAKRule r:allRules) {
+                if (this.ruleCallsScript(r, script.m_a)) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                notFound.add(script);
+            }
+        }
+        for(Pair<String, PAKRule> script:notFound) {
+            game.scripts.remove(script);
+            config.warn("Script '"+script.m_a+"' is unused in any script!");
+        }
+    }
+
+
+    public boolean ruleCallsScript(PAKRule r, String scriptName) {
+        for(PAKScript s:r.scripts) {
+            if (scriptCallsScript(s, scriptName)) return true;
+        }
+        return false;        
+    }
+    
+    
+    public boolean scriptCallsScript(PAKScript s, String scriptName) {
+        if (s.type == PAKRule.SCRIPT_CALL_SCRIPT) {
+            if (scriptName.equals(s.scriptToCall)) {
+                return true;
+            }
+        }
+        if (s.then_scripts != null) {
+            for(PAKScript s2:s.then_scripts) {
+                if (scriptCallsScript(s2, scriptName)) return true;
+            }
+        }
+        if (s.else_scripts != null) {
+            for(PAKScript s2:s.else_scripts) {
+                if (scriptCallsScript(s2, scriptName)) return true;
+            }
+        }
+        return false;        
+    }    
+    
     
     public static void instantiateAsmPatternFromPath(String patternFilename, String outputFilename, List<String> dataFolders, HashMap<String, String> variables, Platform platform, PAKETConfig config) throws Exception
     {
