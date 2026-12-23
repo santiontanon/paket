@@ -1530,10 +1530,10 @@ public class CPC extends Platform {
             }
         }
         if (binary_size > max_first_binary_piece_size_tape) {
-            callCPC2CDT(new String[] {"-m", "zxraw", "-p", "3000", binaryName+"-1.bin", binaryName+".cdt"}, config); 
-            callCPC2CDT(new String[] {"-m", "zxraw", "-p", "3000", binaryName+"-2.bin", binaryName+".cdt"}, config); 
+            callCPC2CDT(new String[] {"-m", "zxraw", "-nh", "-p", "3000", binaryName+"-1.bin", binaryName+".cdt"}, config); 
+            callCPC2CDT(new String[] {"-m", "zxraw", "-nh", "-p", "3000", binaryName+"-2.bin", binaryName+".cdt"}, config); 
         } else {
-            callCPC2CDT(new String[] {"-m", "zxraw", "-p", "3000", binaryName+".bin", binaryName+".cdt"}, config); 
+            callCPC2CDT(new String[] {"-m", "zxraw", "-nh", "-p", "3000", binaryName+".bin", binaryName+".cdt"}, config); 
         }
         
         // Generate the DSK:
