@@ -46,7 +46,7 @@ path_finding:
     ; collision base):
     ; - collision offset = (x / TILE_WIDTH) * room_height + (y / 8)
     ; - collision bit = bit mask calculated by "check_collision_mask"
-    ; - path finding offset = (x / PATH_FINDING_WALK_TILE_WIDTH) * PATH_FINDING_MAP_HEIGHT + (y / PATH_FINDING_WALK_TILE_HEIGHT)
+    ; - path finding offset = (y / PATH_FINDING_WALK_TILE_HEIGHT) * PATH_FINDING_MAP_WIDTH + (x / PATH_FINDING_WALK_TILE_WIDTH)
     ; add it to the open list
     call get_player_ptr
     ld a, (ix + OBJECT_STRUCT_X)
@@ -433,24 +433,25 @@ path_finding_push_node_to_open_list_reached_goal:
 ; output:
 ; - hl: ptr to the path_finding tile
 ptr_to_path_finding_tile:
-    ; ptr = path_finding_parent_buffer + (x / PATH_FINDING_WALK_TILE_WIDTH) * PATH_FINDING_MAP_HEIGHT + (y / PATH_FINDING_WALK_TILE_HEIGHT)
+    ; ptr = path_finding_parent_buffer + (y / PATH_FINDING_WALK_TILE_HEIGHT) * PATH_FINDING_MAP_WIDTH + (x / PATH_FINDING_WALK_TILE_WIDTH)
+    ; Left/right change the address by one, up/down by a full row.
     ld d, 0
-    ld e, PATH_FINDING_MAP_HEIGHT
-    ld a, c  ; x
-    srl a
-    srl a
-IF PATH_FINDING_WALK_TILE_WIDTH == 8
-    srl a
-ENDIF
-    push bc
-        call mul8  ; hl = (x / PATH_FINDING_WALK_TILE_WIDTH) * PATH_FINDING_MAP_HEIGHT
-    pop bc
-    ld e, b
+    ld e, PATH_FINDING_MAP_WIDTH
+    ld a, b  ; y
 IF PATH_FINDING_WALK_TILE_HEIGHT != 4
     ERROR "ptr_to_path_finding_tile assumes that PATH_FINDING_WALK_TILE_HEIGHT = 4"
 ENDIF
+    srl a
+    srl a
+    push bc
+        call mul8
+    pop bc
+    ld e, c  ; x
     srl e
     srl e
+IF PATH_FINDING_WALK_TILE_WIDTH == 8
+    srl e
+ENDIF
     ld d, 0
     add hl, de
     ld de, path_finding_parent_buffer
