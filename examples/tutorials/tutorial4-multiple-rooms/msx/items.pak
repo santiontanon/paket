@@ -4,4 +4,4 @@ item(item-key, "key", "A key."):
   default-use-message("It does not fit here.")
 
 item(item-ruby, "ruby", "Wow! Look at this ruby!"):
-    image("items.png", 16, 0, 32, 12)
+    image("items.png", 16, 0, 32, 16)

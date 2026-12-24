@@ -226,7 +226,9 @@ public class PAKGame {
             l.addAll(r.triggers);
         }
         for(Pair<String, PAKRule> tmp:scripts) {
-            l.addAll(tmp.m_b.triggers);
+            if (tmp.m_b.triggers != null) {
+                l.addAll(tmp.m_b.triggers);
+            }
         }
         for(PAKRoom r:rooms) {
             for(PAKRule rule:r.rules) {

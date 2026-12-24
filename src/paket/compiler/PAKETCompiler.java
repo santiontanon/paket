@@ -1660,6 +1660,10 @@ public class PAKETCompiler {
                     break;
                 }
             }
+            if (game.loadSaveGameScript != null &&
+                game.loadSaveGameScript.equals(script.m_a)) {
+                found = true;
+            }
             if (!found) {
                 notFound.add(script);
             }
